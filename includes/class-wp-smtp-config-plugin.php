@@ -26,6 +26,13 @@ final class WP_SMTP_Config_Plugin {
 	 */
 	private static $last_report = array();
 
+	/**
+	 * Keep SMTP transcripts in the report (admin test function only).
+	 *
+	 * @var bool
+	 */
+	private static $diagnostic = false;
+
 	/** Register hooks. */
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
@@ -67,6 +74,7 @@ final class WP_SMTP_Config_Plugin {
 		if ( ! class_exists( 'WP_PHPMailer', false ) && file_exists( ABSPATH . WPINC . '/class-wp-phpmailer.php' ) ) {
 			require_once ABSPATH . WPINC . '/class-wp-phpmailer.php';
 		}
+		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-diagnostics.php';
 		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-mailer.php';
 
 		if ( $phpmailer instanceof WP_SMTP_Config_Mailer ) {
@@ -112,6 +120,9 @@ final class WP_SMTP_Config_Plugin {
 		$mailer->Host       = $account['host'];
 		$mailer->Port       = (int) $account['port'];
 		$mailer->Timeout    = (int) $account['timeout'];
+		// PHPMailer waits up to SMTP::$Timelimit (default 300 s) for each server reply,
+		// independent of Timeout. Limit it as well, so a silent server triggers the failover quickly.
+		$mailer->getSMTPInstance()->Timelimit = (int) $account['timeout'];
 		$mailer->SMTPSecure = in_array( $account['encryption'], array( 'ssl', 'tls' ), true ) ? $account['encryption'] : '';
 		// Only opportunistic STARTTLS for "none"; explicit TLS/SSL is enforced by SMTPSecure.
 		$mailer->SMTPAutoTLS = true;
@@ -228,6 +239,16 @@ final class WP_SMTP_Config_Plugin {
 	/** @return array */
 	public static function get_last_report() {
 		return self::$last_report;
+	}
+
+	/** @param bool $on Enable diagnostic mode (keeps transcripts). */
+	public static function set_diagnostic( $on ) {
+		self::$diagnostic = (bool) $on;
+	}
+
+	/** @return bool */
+	public static function is_diagnostic() {
+		return self::$diagnostic;
 	}
 
 	/** @return bool True while the admin test function restricts the account. */

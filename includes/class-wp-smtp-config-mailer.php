@@ -53,18 +53,24 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 
 			if ( ! empty( $account['password_error'] ) ) {
 				$msg      = __( 'The stored SMTP password could not be decrypted (encryption key changed?). Please enter the password again.', 'wp-smtp-config' );
-				$report[] = array( 'slot' => $slot, 'ok' => false, 'error' => $msg );
+				$report[] = array( 'slot' => $slot, 'ok' => false, 'error' => $msg, 'summary' => $msg, 'hint' => '', 'server_reply' => '', 'category' => 'password', 'transcript' => '' );
 				$last_exception = new WP_SMTP_Config_PHPMailer_Exception( $msg, self::STOP_CRITICAL );
 				continue;
 			}
 
+			$transcript = new WP_SMTP_Config_Transcript( $account['username'], $account['password'] );
 			try {
 				WP_SMTP_Config_Plugin::apply_account( $this, $account, true );
 				$this->apply_reply_to( $caller_reply_to, $account );
+				// Capture the (redacted) SMTP dialogue for diagnostics. Level 3 = server replies + connection
+				// status; at level 4 PHPMailer would no longer hide credentials itself.
+				$this->SMTPDebug   = 3;
+				$this->Debugoutput = array( $transcript, 'capture' );
 
 				$result = $this->send_once();
+				$this->stop_capture();
 
-				$report[] = array( 'slot' => $slot, 'ok' => true, 'error' => '' );
+				$report[] = array( 'slot' => $slot, 'ok' => true, 'error' => '', 'transcript' => $this->keep_transcript( $transcript ) );
 				$this->finish( $report );
 				if ( $index > 0 ) {
 					$this->log_failover( $report );
@@ -72,9 +78,22 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 				return $result;
 			} catch ( WP_SMTP_Config_PHPMailer_Exception $e ) {
 				$this->smtpClose();
+				$this->stop_capture();
 				$this->Password = '';
-				$error          = $this->clean_error( $e->getMessage(), $account );
-				$report[]       = array( 'slot' => $slot, 'ok' => false, 'error' => $error );
+				$raw_error      = $this->clean_error( $e->getMessage(), $account );
+				$diagnosis      = WP_SMTP_Config_Diagnostics::analyze( $raw_error, $transcript->text(), $account );
+				$error          = $diagnosis['summary'] . ( '' !== $diagnosis['server_reply'] ? ' [' . $diagnosis['server_reply'] . ']' : ' [' . $raw_error . ']' );
+				$report[]       = array(
+					'slot'         => $slot,
+					'ok'           => false,
+					'error'        => $error,
+					'raw_error'    => $raw_error,
+					'summary'      => $diagnosis['summary'],
+					'hint'         => $diagnosis['hint'],
+					'server_reply' => $diagnosis['server_reply'],
+					'category'     => $diagnosis['category'],
+					'transcript'   => $this->keep_transcript( $transcript ),
+				);
 				$last_exception = new WP_SMTP_Config_PHPMailer_Exception( $error, $e->getCode() );
 
 				if ( ! $this->is_retryable( $e ) || $index === $count - 1 ) {
@@ -85,12 +104,14 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 
 		$this->finish( $report );
 
-		$lines = array();
+		$lines     = array();
+		$log_lines = array();
 		foreach ( $report as $r ) {
-			$lines[] = WP_SMTP_Config_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'];
+			$lines[]     = WP_SMTP_Config_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'];
+			$log_lines[] = WP_SMTP_Config_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'] . ( ! empty( $r['hint'] ) ? ' ' . __( 'Hint:', 'wp-smtp-config' ) . ' ' . $r['hint'] : '' );
 		}
 		if ( ! WP_SMTP_Config_Plugin::is_forced() ) {
-			WP_SMTP_Config_Settings::log_event( 'failure', implode( ' | ', $lines ) );
+			WP_SMTP_Config_Settings::log_event( 'failure', implode( ' | ', $log_lines ) );
 		}
 
 		if ( count( $lines ) > 1 ) {
@@ -125,6 +146,22 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 			$this->mailHeader = '';
 			throw $e;
 		}
+	}
+
+	/** Stop capturing debug output (the mailer instance is reused by wp_mail()). */
+	private function stop_capture() {
+		$this->SMTPDebug   = 0;
+		$this->Debugoutput = 'error_log';
+	}
+
+	/**
+	 * Transcripts are only kept in the report while the admin test function runs.
+	 *
+	 * @param WP_SMTP_Config_Transcript $transcript Transcript.
+	 * @return string
+	 */
+	private function keep_transcript( $transcript ) {
+		return WP_SMTP_Config_Plugin::is_diagnostic() ? $transcript->text() : '';
 	}
 
 	/**
@@ -193,6 +230,9 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 	 */
 	private function log_failover( array $report ) {
 		$primary_error = isset( $report[0]['error'] ) ? $report[0]['error'] : '';
+		if ( ! empty( $report[0]['hint'] ) ) {
+			$primary_error .= ' ' . __( 'Hint:', 'wp-smtp-config' ) . ' ' . $report[0]['hint'];
+		}
 		WP_SMTP_Config_Settings::log_event(
 			'failover',
 			/* translators: %s: error message of the primary account */

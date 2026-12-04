@@ -4,7 +4,7 @@ Tags: email, smtp, phpmailer, failover, multisite
 Requires at least: 5.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,6 +20,12 @@ Send WordPress email via SMTP with a primary and an automatic fallback account, 
 * Per account: host, port, encryption (SSL/TLS, STARTTLS, none), username, password,
   From (name + address), Reply-To (name + address), timeout.
 * Test email for each account separately or in automatic mode.
+* Detailed error diagnostics: every failure is classified (DNS, connection refused, firewall/timeout,
+  wrong port/encryption combination, certificate expired/self-signed/wrong host name, login failed,
+  app password required, sender or recipient rejected, rate limits ...) with the server response
+  and a concrete hint what to check. Test results include the redacted SMTP log.
+* Connection test without sending an email: DNS, connection, TLS, certificate details, EHLO
+  capabilities, login and sender address check (MAIL FROM + RSET), step by step.
 * Log of failovers, failed deliveries and configuration changes (never contains passwords).
   Developers can hook into `wp_smtp_config_failover` for alerting.
 
@@ -48,6 +54,13 @@ saved in the admin. The settings page offers a one-click import; remove the cons
 4. Go to Settings -> SMTP, enter the accounts and send test emails for both accounts.
 
 == Changelog ==
+
+= 2.1.0 =
+* New: detailed error diagnostics with cause, server response and hint (also in the log).
+* New: step-by-step connection test (no email is sent) incl. certificate details.
+* New: redacted SMTP log for test emails (credentials, base64 credentials and message content removed).
+* Fix: a silent server (e.g. STARTTLS selected on port 465) blocked sending for up to 300 seconds
+  because PHPMailer's internal SMTP time limit ignored the configured timeout.
 
 = 2.0.0 =
 * Settings are managed in the WordPress admin instead of wp-config.php constants.

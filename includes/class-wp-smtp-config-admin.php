@@ -101,6 +101,10 @@ final class WP_SMTP_Config_Admin {
 				check_admin_referer( 'wpsc_test' );
 				self::handle_test();
 				break;
+			case 'conntest':
+				check_admin_referer( 'wpsc_conntest' );
+				self::handle_connection_test();
+				break;
 			case 'import':
 				check_admin_referer( 'wpsc_import' );
 				self::handle_import();
@@ -218,6 +222,7 @@ final class WP_SMTP_Config_Admin {
 		};
 
 		WP_SMTP_Config_Plugin::force_slot( $slot );
+		WP_SMTP_Config_Plugin::set_diagnostic( true );
 		WP_SMTP_Config_Plugin::set_last_report( array() );
 		add_action( 'wp_mail_failed', $on_fail );
 		try {
@@ -236,23 +241,80 @@ final class WP_SMTP_Config_Admin {
 		} finally {
 			remove_action( 'wp_mail_failed', $on_fail );
 			WP_SMTP_Config_Plugin::force_slot( null );
+			WP_SMTP_Config_Plugin::set_diagnostic( false );
 		}
 
 		$report = WP_SMTP_Config_Plugin::get_last_report();
-		$lines  = array();
+		$blocks = array();
 		foreach ( $report as $r ) {
-			$lines[] = WP_SMTP_Config_Settings::slot_label( $r['slot'] ) . ': ' . ( $r['ok'] ? __( 'sent successfully', 'wp-smtp-config' ) : $r['error'] );
+			$blocks[] = array(
+				'title'        => WP_SMTP_Config_Settings::slot_label( $r['slot'] ),
+				'ok'           => ! empty( $r['ok'] ),
+				'summary'      => ! empty( $r['ok'] ) ? __( 'sent successfully', 'wp-smtp-config' ) : ( isset( $r['summary'] ) ? $r['summary'] : $r['error'] ),
+				'hint'         => isset( $r['hint'] ) ? $r['hint'] : '',
+				'server_reply' => isset( $r['server_reply'] ) ? $r['server_reply'] : '',
+				'raw_error'    => isset( $r['raw_error'] ) ? $r['raw_error'] : '',
+				'steps'        => array(),
+				'transcript'   => isset( $r['transcript'] ) ? $r['transcript'] : '',
+			);
 		}
 
 		if ( $sent ) {
 			/* translators: %s: recipient */
-			self::add_notice( 'success', sprintf( __( 'The test email was sent to %s.', 'wp-smtp-config' ), $recipient ), $lines );
+			self::add_notice( 'success', sprintf( __( 'The test email was sent to %s.', 'wp-smtp-config' ), $recipient ), array(), $blocks );
 		} else {
-			if ( empty( $lines ) && '' !== $captured ) {
+			$lines = array();
+			if ( empty( $blocks ) && '' !== $captured ) {
 				$lines[] = WP_SMTP_Config_Settings::truncate( wp_strip_all_tags( $captured ), 500 );
 			}
-			self::add_notice( 'error', __( 'The test email could not be sent.', 'wp-smtp-config' ), $lines );
+			self::add_notice( 'error', __( 'The test email could not be sent.', 'wp-smtp-config' ), $lines, $blocks );
 		}
+	}
+
+	/** Step-by-step connection test without sending an email. */
+	private static function handle_connection_test() {
+		$count = (int) self::get_user_transient( 'rate' );
+		if ( $count >= self::TEST_RATE_LIMIT ) {
+			self::add_notice( 'error', __( 'Too many tests. Please wait a minute.', 'wp-smtp-config' ) );
+			return;
+		}
+		self::set_user_transient( 'rate', $count + 1, MINUTE_IN_SECONDS );
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in handle_post().
+		$slot = isset( $_POST['wpsc_conntest_account'] ) ? sanitize_key( wp_unslash( $_POST['wpsc_conntest_account'] ) ) : 'primary';
+		if ( ! in_array( $slot, WP_SMTP_Config_Settings::slots(), true ) ) {
+			$slot = 'primary';
+		}
+		$account = WP_SMTP_Config_Settings::get_account( $slot );
+		if ( null === $account ) {
+			self::add_notice( 'error', sprintf(
+				/* translators: %s: account label */
+				__( '%s is not configured or not enabled.', 'wp-smtp-config' ),
+				WP_SMTP_Config_Settings::slot_label( $slot )
+			) );
+			return;
+		}
+
+		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-diagnostics.php';
+		$result = WP_SMTP_Config_Diagnostics::connection_test( $account );
+		$account['password'] = '';
+
+		$block = array(
+			'title'        => WP_SMTP_Config_Settings::slot_label( $slot ),
+			'ok'           => $result['ok'],
+			'summary'      => $result['ok'] ? __( 'All checks passed. The account is ready to send.', 'wp-smtp-config' ) : ( $result['diagnosis'] ? $result['diagnosis']['summary'] : __( 'The connection test failed.', 'wp-smtp-config' ) ),
+			'hint'         => ( ! $result['ok'] && $result['diagnosis'] ) ? $result['diagnosis']['hint'] : '',
+			'server_reply' => ( ! $result['ok'] && $result['diagnosis'] ) ? $result['diagnosis']['server_reply'] : '',
+			'raw_error'    => '',
+			'steps'        => $result['steps'],
+			'transcript'   => $result['transcript'],
+		);
+		self::add_notice(
+			$result['ok'] ? 'success' : 'error',
+			$result['ok'] ? __( 'Connection test successful.', 'wp-smtp-config' ) : __( 'Connection test failed.', 'wp-smtp-config' ),
+			array(),
+			array( $block )
+		);
 	}
 
 	/** Import the legacy wp-config.php constants into the primary account. */
@@ -314,7 +376,7 @@ final class WP_SMTP_Config_Admin {
 	 * @param string   $message Message.
 	 * @param string[] $details Additional lines.
 	 */
-	private static function add_notice( $type, $message, array $details = array() ) {
+	private static function add_notice( $type, $message, array $details = array(), array $blocks = array() ) {
 		$notices = self::get_user_transient( 'notices' );
 		if ( ! is_array( $notices ) ) {
 			$notices = array();
@@ -323,6 +385,7 @@ final class WP_SMTP_Config_Admin {
 			'type'    => $type,
 			'message' => $message,
 			'details' => $details,
+			'blocks'  => $blocks,
 		);
 		self::set_user_transient( 'notices', $notices );
 	}
@@ -426,6 +489,25 @@ final class WP_SMTP_Config_Admin {
 					</tr>
 				</table>
 				<?php submit_button( __( 'Send Test Email', 'wp-smtp-config' ), 'secondary' ); ?>
+			</form>
+
+			<h2><?php esc_html_e( 'Check Connection', 'wp-smtp-config' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Checks DNS, connection, encryption, certificate, login and sender address step by step. No email is sent.', 'wp-smtp-config' ); ?></p>
+			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
+				<input type="hidden" name="wpsc_action" value="conntest" />
+				<?php wp_nonce_field( 'wpsc_conntest' ); ?>
+				<table class="form-table" role="presentation">
+					<tr>
+						<th scope="row"><label for="wpsc_conntest_account"><?php esc_html_e( 'Account', 'wp-smtp-config' ); ?></label></th>
+						<td>
+							<select name="wpsc_conntest_account" id="wpsc_conntest_account">
+								<option value="primary"><?php echo esc_html( WP_SMTP_Config_Settings::slot_label( 'primary' ) ); ?></option>
+								<option value="fallback"><?php echo esc_html( WP_SMTP_Config_Settings::slot_label( 'fallback' ) ); ?></option>
+							</select>
+						</td>
+					</tr>
+				</table>
+				<?php submit_button( __( 'Check Connection', 'wp-smtp-config' ), 'secondary' ); ?>
 			</form>
 
 			<hr />
@@ -683,6 +765,54 @@ final class WP_SMTP_Config_Admin {
 				echo '<li>' . esc_html( (string) $line ) . '</li>';
 			}
 			echo '</ul>';
+		}
+		if ( ! empty( $notice['blocks'] ) && is_array( $notice['blocks'] ) ) {
+			foreach ( $notice['blocks'] as $block ) {
+				if ( is_array( $block ) ) {
+					self::render_result_block( $block );
+				}
+			}
+		}
+		echo '</div>';
+	}
+
+	/**
+	 * Detailed result of one account (test email or connection test).
+	 *
+	 * @param array $block Block.
+	 */
+	private static function render_result_block( array $block ) {
+		$icons = array(
+			'ok'   => array( '✔', '#008a20' ),
+			'fail' => array( '✖', '#b32d2e' ),
+			'warn' => array( '⚠', '#996800' ),
+			'info' => array( 'ℹ', '#2271b1' ),
+		);
+		$ok = ! empty( $block['ok'] );
+		echo '<div style="margin:.5em 0 1em;padding:.5em 1em;background:#f6f7f7;border-left:4px solid ' . ( $ok ? '#00a32a' : '#d63638' ) . ';">';
+		echo '<p><strong>' . esc_html( (string) $block['title'] ) . ':</strong> ' . esc_html( (string) $block['summary'] ) . '</p>';
+
+		if ( ! empty( $block['steps'] ) && is_array( $block['steps'] ) ) {
+			echo '<table class="widefat striped" style="max-width:1000px;margin-bottom:.5em;"><tbody>';
+			foreach ( $block['steps'] as $step ) {
+				$status = isset( $step['status'], $icons[ $step['status'] ] ) ? $step['status'] : 'info';
+				echo '<tr><td style="width:2em;color:' . esc_attr( $icons[ $status ][1] ) . ';font-weight:bold;" aria-label="' . esc_attr( $status ) . '">' . esc_html( $icons[ $status ][0] ) . '</td>';
+				echo '<td style="width:14em;"><strong>' . esc_html( isset( $step['label'] ) ? (string) $step['label'] : '' ) . '</strong></td>';
+				echo '<td>' . esc_html( isset( $step['detail'] ) ? (string) $step['detail'] : '' ) . '</td></tr>';
+			}
+			echo '</tbody></table>';
+		}
+		if ( ! empty( $block['server_reply'] ) ) {
+			echo '<p><strong>' . esc_html__( 'Server response:', 'wp-smtp-config' ) . '</strong> <code>' . esc_html( (string) $block['server_reply'] ) . '</code></p>';
+		} elseif ( ! empty( $block['raw_error'] ) && ! $ok ) {
+			echo '<p><strong>' . esc_html__( 'Error message:', 'wp-smtp-config' ) . '</strong> <code>' . esc_html( (string) $block['raw_error'] ) . '</code></p>';
+		}
+		if ( ! empty( $block['hint'] ) ) {
+			echo '<p><strong>' . esc_html__( 'What to check:', 'wp-smtp-config' ) . '</strong> ' . esc_html( (string) $block['hint'] ) . '</p>';
+		}
+		if ( ! empty( $block['transcript'] ) ) {
+			echo '<details><summary>' . esc_html__( 'Technical details (SMTP log, passwords and message content removed)', 'wp-smtp-config' ) . '</summary>';
+			echo '<pre style="white-space:pre-wrap;max-height:400px;overflow:auto;background:#fff;padding:.5em;border:1px solid #dcdcde;">' . esc_html( (string) $block['transcript'] ) . '</pre></details>';
 		}
 		echo '</div>';
 	}

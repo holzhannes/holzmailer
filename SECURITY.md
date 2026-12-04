@@ -1,4 +1,4 @@
-# Sicherheitsprüfung WP SMTP Config 2.0.0 – OWASP Top 10:2025
+# Sicherheitsprüfung WP SMTP Config 2.0.0 / 2.1.0 – OWASP Top 10:2025
 
 Stand: 04.12.2026. Grundlage: Code-Review aller Dateien plus dynamische Tests in einer echten
 WordPress-Installation (Trunk 7.3-alpha, Single-Site und Multisite) mit Test-SMTP-Servern.
@@ -48,3 +48,18 @@ wurden behoben (siehe „Behobene Befunde“). Verbleibende Restrisiken sind unt
   `phpmailer_init`-Callbacks sichtbar.
 * **Verschlüsselung „Keine“:** PHPMailer versucht STARTTLS opportunistisch; bietet der Server es
   nicht an, wird im Klartext übertragen (UI warnt).
+
+## Nachtrag 2.1.0: Fehlerdiagnose und Verbindungstest
+
+| Kategorie | Bewertung |
+|---|---|
+| **A04 / A09 Offenlegung von Geheimnissen im Protokoll** | Der SMTP-Mitschnitt läuft auf Debug-Stufe 3, auf der PHPMailer Zugangsdaten selbst ausblendet (Stufe 4 würde sie zeigen und wird nicht verwendet). Zusätzlich schwärzt das Plugin alles, was der Client nach `AUTH` bis zur abschließenden Serverantwort sendet, 334-Challenges, das Passwort im Klartext und als Base64 (auch `\0user\0pass`) sowie den kompletten Nachrichteninhalt zwischen `DATA` und `.`. Getestet für PLAIN und LOGIN, mit Erfolg und Fehlschlag: kein Leck im HTML, im Transient oder im Log. |
+| **A01** | Verbindungstest nur mit derselben Capability und einer eigenen Nonce (`wpsc_conntest`), gemeinsames Rate-Limit mit der Test-Mail. |
+| **A02 / A04 Zertifikatsabruf ohne Prüfung** | Nur wenn die verifizierte Verbindung an einem Zertifikatsfehler scheitert, baut der Verbindungstest eine zweite Verbindung **ohne** Zertifikatsprüfung auf, um das Zertifikat anzuzeigen. Über diese Verbindung werden **keine** Zugangsdaten gesendet (nur Handshake, ggf. EHLO/STARTTLS, QUIT). Der echte Versand prüft Zertifikate weiterhin immer. |
+| **A06** | Der Verbindungstest prüft die Absenderadresse per `MAIL FROM` + `RSET`; es wird nie `RCPT`/`DATA` gesendet, also keine Mail. |
+| **A10** | Gefunden und behoben: PHPMailer wartete unabhängig vom Timeout bis zu 300 s (`SMTP::$Timelimit`) auf Serverantworten. Ein stummer Server verzögerte dadurch jede Mail und den Failover um 5 Minuten. Das Limit folgt jetzt dem konfigurierten Timeout. |
+| **A05** | Alle Diagnosetexte, Serverantworten und Mitschnitte werden escaped ausgegeben (`esc_html` in `<code>`/`<pre>`). Server-Antworten können beliebigen Text enthalten. |
+
+Restrisiko: Der Mitschnitt einer Test-Mail enthält Hostnamen, Empfänger- und Absenderadresse sowie
+Serverantworten. Er wird nur dem auslösenden Administrator angezeigt und als Transient für maximal
+120 Sekunden gespeichert. Im dauerhaften Protokoll stehen nur Zusammenfassung, Serverantwort und Hinweis.
