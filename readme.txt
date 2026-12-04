@@ -1,63 +1,69 @@
-=== Plugin Name ===
+=== WP SMTP Config ===
 Contributors: pCoLaSD, holzhannes
-Tags: email, mail, phpmailer, smtp, ssl, tls, wp_mail, wpmu, multisite, network
-Requires at least: 3.0
-Tested up to: 6.9.0
-Stable tag: 1.3.0
+Tags: email, smtp, phpmailer, failover, multisite
+Requires at least: 5.5
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 2.0.0
 License: GPLv2 or later
-License URI: http://www.gnu.org/licenses/gpl-2.0.html
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Configure an external SMTP server in your config file.
+Send WordPress email via SMTP with a primary and an automatic fallback account, configured in the admin.
 
 == Description ==
 
-This plugin configures WordPress and WordPress MU to use a SMTP server when sending emails instead of the default PHP `mail()` function.
+* Configure the SMTP server directly in WordPress (Settings -> SMTP; network admin on multisite).
+* Primary SMTP account plus optional fallback account. The fallback is used automatically
+  within the same wp_mail() call when the primary account fails (connection, TLS, authentication,
+  server errors). No retry is made once a server has accepted the message for some recipients,
+  so no duplicates are sent.
+* Per account: host, port, encryption (SSL/TLS, STARTTLS, none), username, password,
+  From (name + address), Reply-To (name + address), timeout.
+* Test email for each account separately or in automatic mode.
+* Log of failovers, failed deliveries and configuration changes (never contains passwords).
+  Developers can hook into `wp_smtp_config_failover` for alerting.
 
-You will configure your SMTP settings in your `wp-config.php` file instead of the settings page.
-The advantage is that no admin of your blog can read the settings.
-And you only have to place your settings once in cases of a WordPress MU installation.
+= Password security =
 
-A sample configuration:
-`
-/**
- * WordPress SMTP server
- */
-define('WP_SMTP_HOST',       'mail.example.com');
-define('WP_SMTP_PORT',        465);                              // obligatory - default: 25
-define('WP_SMTP_ENCRYPTION', 'ssl');                             // obligatory ('tls' or 'ssl') - default: no encryption
-define('WP_SMTP_USER',       'username');                        // obligatory - default: no user
-define('WP_SMTP_PASSWORD',   'password');                        // obligatory - default: no password
-define('WP_SMTP_FROM',       'John Doe <john.doe@example.com>'); // obligatory - default from WordPress: wordpress@example.com, is also set as default wordpress sending address
-define('WP_SMTP_REPLYTO',    'Jane Doe <jane.doe@example.com>'); // obligatory - default: no, custom reply to address
-`
+* Passwords are encrypted with XChaCha20-Poly1305 (libsodium, authenticated encryption) and are
+  never shown again in the admin (write-only field).
+* The key is not stored in the database. Recommended: define a dedicated key in wp-config.php:
+  `define( 'WP_SMTP_CONFIG_KEY', '...at least 32 random characters...' );`
+  The settings page shows a freshly generated key. Without it, the key is derived from AUTH_KEY and
+  SECURE_AUTH_KEY. Switching to WP_SMTP_CONFIG_KEY later migrates stored passwords automatically.
+* The password is put into PHPMailer only immediately before the SMTP transaction and wiped
+  afterwards, so other plugins' phpmailer_init callbacks never see it.
+* If you change or lose the key, re-enter the passwords.
+
+= Upgrading from 1.x =
+
+Existing `WP_SMTP_*` constants in wp-config.php keep working as primary account until settings are
+saved in the admin. The settings page offers a one-click import; remove the constants afterwards.
 
 == Installation ==
 
-1. Upload `wp-smtp-config.php` to the `/wp-content/plugins/` directory
-2. Activate the plugin through the 'Plugins' menu in WordPress
-3. Place the SMTP details (see [Description](http://wordpress.org/extend/plugins/wp-smtp-config/)) in your `wp-config.php` file above the line `/* That’s all, stop editing! Happy blogging. */`
-4. Test your settings (`Settings -> SMTP`)
-
-== Frequently Asked Questions ==
-
-= Where is my SMTP settings page? =
-
-The configuration of the SMTP server credentials will be placed in your `wp-config.php` file only.
-You can test your configuration in `Settings -> SMTP Test`.
-If you are running a MU installation you will find this settings page for SMTP Test in your network settings.
+1. Upload the `wp-smtp-config` folder to `/wp-content/plugins/`.
+2. Activate the plugin (network-activate on multisite to manage it network-wide).
+3. Optional but recommended: add `WP_SMTP_CONFIG_KEY` to wp-config.php.
+4. Go to Settings -> SMTP, enter the accounts and send test emails for both accounts.
 
 == Changelog ==
 
+= 2.0.0 =
+* Settings are managed in the WordPress admin instead of wp-config.php constants.
+* New: fallback SMTP account with automatic failover.
+* New: encrypted password storage (libsodium), write-only password field.
+* New: configurable timeout, per-account test email, event and audit log.
+* New: German translation.
+* Security: OWASP Top 10:2025 review (see SECURITY.md); Update URI header prevents
+  overwriting by the unrelated wordpress.org plugin with the same slug.
+* Requires WordPress 5.5 and PHP 7.4.
+
 = 1.3.0 =
-* Code rework
-* Fixed bug default wordpress sending address is set to setting
-* Added help on admin page
-* Added copy button for settings on admin page
+* Code rework, copy button for settings, fixed default sending address.
 
 = 1.2.0 =
-* Fixed bug settings page not showing for network admin
-* Added config for custom reply to address
-* Added some security validations
+* Fixed network admin page, added Reply-To, security validations.
 
 = 1.1.1 =
 * Fixed bug with port configuration

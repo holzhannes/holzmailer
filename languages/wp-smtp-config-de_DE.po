@@ -1,0 +1,403 @@
+# German translation for WP SMTP Config.
+msgid ""
+msgstr ""
+"Project-Id-Version: WP SMTP Config 2.0.0\n"
+"Language: de_DE\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: wp-smtp-config\n"
+
+#: includes/class-wp-smtp-config-settings.php:309
+msgid "%s: The SMTP host is not a valid host name or IP address."
+msgstr "%s: Der SMTP-Host ist kein gültiger Hostname und keine gültige IP-Adresse."
+
+#: includes/class-wp-smtp-config-settings.php:313
+msgid "%s: Please enter an SMTP host or disable the fallback account."
+msgstr "%s: Bitte einen SMTP-Host eintragen oder das Fallback-Konto deaktivieren."
+
+#: includes/class-wp-smtp-config-settings.php:329
+msgid "%s: The port must be a number between 1 and 65535."
+msgstr "%s: Der Port muss eine Zahl zwischen 1 und 65535 sein."
+
+#: includes/class-wp-smtp-config-settings.php:340
+msgid "%s: The timeout must be between 1 and 120 seconds."
+msgstr "%s: Das Timeout muss zwischen 1 und 120 Sekunden liegen."
+
+#: includes/class-wp-smtp-config-settings.php:353
+msgid "%1$s: \"%2$s\" is not a valid email address."
+msgstr "%1$s: „%2$s“ ist keine gültige E-Mail-Adresse."
+
+#: includes/class-wp-smtp-config-settings.php:355
+msgid "From email"
+msgstr "Absender-E-Mail"
+
+#: includes/class-wp-smtp-config-settings.php:355
+msgid "Reply-To email"
+msgstr "Antwort-an-E-Mail"
+
+#: includes/class-wp-smtp-config-settings.php:370
+msgid "%s: The password contains invalid characters or is too long."
+msgstr "%s: Das Passwort enthält ungültige Zeichen oder ist zu lang."
+
+#: includes/class-wp-smtp-config-settings.php:375
+msgid "%s: The password could not be stored because no secure encryption key is available. Define WP_SMTP_CONFIG_KEY in wp-config.php."
+msgstr "%s: Das Passwort konnte nicht gespeichert werden, weil kein sicherer Schlüssel verfügbar ist. Bitte WP_SMTP_CONFIG_KEY in der wp-config.php definieren."
+
+#: includes/class-wp-smtp-config-settings.php:472
+msgid "Fallback SMTP account"
+msgstr "Fallback-SMTP-Konto"
+
+#: includes/class-wp-smtp-config-settings.php:472
+msgid "Primary SMTP account"
+msgstr "Haupt-SMTP-Konto"
+
+#: includes/class-wp-smtp-config-mailer.php:55
+msgid "The stored SMTP password could not be decrypted (encryption key changed?). Please enter the password again."
+msgstr "Das gespeicherte SMTP-Passwort konnte nicht entschlüsselt werden (Schlüssel geändert?). Bitte das Passwort neu eingeben."
+
+#: includes/class-wp-smtp-config-mailer.php:99
+msgid "Unknown error."
+msgstr "Unbekannter Fehler."
+
+#: includes/class-wp-smtp-config-mailer.php:199
+msgid "Primary account failed, email sent via fallback account. Error: %s"
+msgstr "Hauptkonto fehlgeschlagen, E-Mail wurde über das Fallback-Konto versendet. Fehler: %s"
+
+#: includes/class-wp-smtp-config-admin.php:380
+msgid "SMTP Settings"
+msgstr "SMTP-Einstellungen"
+
+#: includes/class-wp-smtp-config-admin.php:55
+msgid "SMTP"
+msgstr "SMTP"
+
+#: includes/class-wp-smtp-config-admin.php:72
+msgid "Settings"
+msgstr "Einstellungen"
+
+#: includes/class-wp-smtp-config-admin.php:371
+msgid "Sorry, you are not allowed to manage these settings."
+msgstr "Du hast leider keine Berechtigung, diese Einstellungen zu verwalten."
+
+#: includes/class-wp-smtp-config-admin.php:112
+msgid "Log cleared by user \"%1$s\" (ID %2$d)."
+msgstr "Protokoll geleert von Benutzer „%1$s“ (ID %2$d)."
+
+#: includes/class-wp-smtp-config-admin.php:113
+msgid "The log has been cleared."
+msgstr "Das Protokoll wurde geleert."
+
+#: includes/class-wp-smtp-config-admin.php:116
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
+
+#: includes/class-wp-smtp-config-admin.php:137
+msgid "A fallback account requires a primary account."
+msgstr "Ein Fallback-Konto setzt ein Hauptkonto voraus."
+
+#: includes/class-wp-smtp-config-admin.php:144
+msgid "The settings have not been saved. Please correct the errors."
+msgstr "Die Einstellungen wurden nicht gespeichert. Bitte die Fehler korrigieren."
+
+#: includes/class-wp-smtp-config-admin.php:165
+msgid "SMTP settings changed by user \"%1$s\" (ID %2$d)."
+msgstr "SMTP-Einstellungen geändert von Benutzer „%1$s“ (ID %2$d)."
+
+#: includes/class-wp-smtp-config-admin.php:166
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+#: includes/class-wp-smtp-config-admin.php:169
+msgid "The primary account uses no forced encryption. Credentials may be transmitted in plain text if the server does not offer STARTTLS."
+msgstr "Das Hauptkonto nutzt keine erzwungene Verschlüsselung. Zugangsdaten werden womöglich im Klartext übertragen, falls der Server kein STARTTLS anbietet."
+
+#: includes/class-wp-smtp-config-admin.php:172
+msgid "The fallback account uses no forced encryption. Credentials may be transmitted in plain text if the server does not offer STARTTLS."
+msgstr "Das Fallback-Konto nutzt keine erzwungene Verschlüsselung. Zugangsdaten werden womöglich im Klartext übertragen, falls der Server kein STARTTLS anbietet."
+
+#: includes/class-wp-smtp-config-admin.php:181
+msgid "Too many test emails. Please wait a minute."
+msgstr "Zu viele Test-E-Mails. Bitte eine Minute warten."
+
+#: includes/class-wp-smtp-config-admin.php:192
+msgid "Please enter a valid recipient email address."
+msgstr "Bitte eine gültige Empfänger-E-Mail-Adresse eingeben."
+
+#: includes/class-wp-smtp-config-admin.php:203
+msgid "%s is not configured or not enabled."
+msgstr "%s ist nicht konfiguriert oder nicht aktiviert."
+
+#: includes/class-wp-smtp-config-admin.php:209
+msgid "No SMTP account is configured. WordPress would use the PHP mail() function."
+msgstr "Es ist kein SMTP-Konto konfiguriert. WordPress würde die PHP-Funktion mail() verwenden."
+
+#: includes/class-wp-smtp-config-admin.php:420
+msgid "Automatic (primary, fallback on error)"
+msgstr "Automatisch (Hauptkonto, bei Fehler Fallback)"
+
+#: includes/class-wp-smtp-config-admin.php:421
+msgid "Primary SMTP account only"
+msgstr "Nur Haupt-SMTP-Konto"
+
+#: includes/class-wp-smtp-config-admin.php:422
+msgid "Fallback SMTP account only"
+msgstr "Nur Fallback-SMTP-Konto"
+
+#: includes/class-wp-smtp-config-admin.php:232
+msgid "[%s] SMTP test email"
+msgstr "[%s] SMTP-Test-E-Mail"
+
+#: includes/class-wp-smtp-config-admin.php:234
+msgid "If you received this email, SMTP is configured correctly on your WordPress website.\n\nTest mode: %s"
+msgstr "Wenn du diese E-Mail erhalten hast, ist SMTP auf deiner WordPress-Website korrekt eingerichtet.\n\nTestmodus: %s"
+
+#: includes/class-wp-smtp-config-admin.php:244
+msgid "sent successfully"
+msgstr "erfolgreich versendet"
+
+#: includes/class-wp-smtp-config-admin.php:249
+msgid "The test email was sent to %s."
+msgstr "Die Test-E-Mail wurde an %s gesendet."
+
+#: includes/class-wp-smtp-config-admin.php:254
+msgid "The test email could not be sent."
+msgstr "Die Test-E-Mail konnte nicht gesendet werden."
+
+#: includes/class-wp-smtp-config-admin.php:262
+msgid "No valid WP_SMTP_* constants found in wp-config.php."
+msgstr "Keine gültigen WP_SMTP_*-Konstanten in der wp-config.php gefunden."
+
+#: includes/class-wp-smtp-config-admin.php:270
+msgid "The password could not be encrypted because no secure encryption key is available. Define WP_SMTP_CONFIG_KEY in wp-config.php."
+msgstr "Das Passwort konnte nicht verschlüsselt werden, weil kein sicherer Schlüssel verfügbar ist. Bitte WP_SMTP_CONFIG_KEY in der wp-config.php definieren."
+
+#: includes/class-wp-smtp-config-admin.php:278
+msgid "SMTP settings imported from wp-config.php by user \"%1$s\" (ID %2$d)."
+msgstr "SMTP-Einstellungen aus der wp-config.php importiert von Benutzer „%1$s“ (ID %2$d)."
+
+#: includes/class-wp-smtp-config-admin.php:279
+msgid "The settings from wp-config.php have been imported. Please remove the WP_SMTP_* constants (especially WP_SMTP_PASSWORD) from wp-config.php now."
+msgstr "Die Einstellungen aus der wp-config.php wurden importiert. Bitte jetzt die WP_SMTP_*-Konstanten (vor allem WP_SMTP_PASSWORD) aus der wp-config.php entfernen."
+
+#: includes/class-wp-smtp-config-admin.php:401
+msgid "Save Settings"
+msgstr "Einstellungen speichern"
+
+#: includes/class-wp-smtp-config-admin.php:407
+msgid "Send a Test Email"
+msgstr "Test-E-Mail senden"
+
+#: includes/class-wp-smtp-config-admin.php:413
+msgid "Recipient"
+msgstr "Empfänger"
+
+#: includes/class-wp-smtp-config-admin.php:417
+msgid "Account"
+msgstr "Konto"
+
+#: includes/class-wp-smtp-config-admin.php:424
+msgid "Test both accounts separately to make sure the fallback really works when it is needed."
+msgstr "Teste beide Konten einzeln, damit der Fallback im Ernstfall wirklich funktioniert."
+
+#: includes/class-wp-smtp-config-admin.php:428
+msgid "Send Test Email"
+msgstr "Test-E-Mail senden"
+
+#: includes/class-wp-smtp-config-admin.php:456
+msgid "Used automatically only if sending via the primary account fails (e.g. server unreachable, authentication failed)."
+msgstr "Wird nur automatisch verwendet, wenn der Versand über das Hauptkonto fehlschlägt (z. B. Server nicht erreichbar, Anmeldung fehlgeschlagen)."
+
+#: includes/class-wp-smtp-config-admin.php:458
+msgid "All emails are sent via this account."
+msgstr "Alle E-Mails werden über dieses Konto versendet."
+
+#: includes/class-wp-smtp-config-admin.php:465
+msgid "Enable"
+msgstr "Aktivieren"
+
+#: includes/class-wp-smtp-config-admin.php:469
+msgid "Use this account as fallback"
+msgstr "Dieses Konto als Fallback verwenden"
+
+#: includes/class-wp-smtp-config-admin.php:475
+msgid "SMTP host"
+msgstr "SMTP-Host"
+
+#: includes/class-wp-smtp-config-admin.php:479
+msgid "Leave empty to disable SMTP (WordPress then uses PHP mail())."
+msgstr "Leer lassen, um SMTP zu deaktivieren (WordPress nutzt dann PHP mail())."
+
+#: includes/class-wp-smtp-config-admin.php:484
+msgid "Encryption"
+msgstr "Verschlüsselung"
+
+#: includes/class-wp-smtp-config-admin.php:487
+msgid "SSL/TLS (implicit, usually port 465)"
+msgstr "SSL/TLS (implizit, meist Port 465)"
+
+#: includes/class-wp-smtp-config-admin.php:488
+msgid "STARTTLS (usually port 587)"
+msgstr "STARTTLS (meist Port 587)"
+
+#: includes/class-wp-smtp-config-admin.php:489
+msgid "None (not recommended)"
+msgstr "Keine (nicht empfohlen)"
+
+#: includes/class-wp-smtp-config-admin.php:494
+msgid "Port"
+msgstr "Port"
+
+#: includes/class-wp-smtp-config-admin.php:497
+msgid "Leave empty for the default port of the selected encryption."
+msgstr "Leer lassen für den Standard-Port der gewählten Verschlüsselung."
+
+#: includes/class-wp-smtp-config-admin.php:501
+msgid "Username"
+msgstr "Benutzername"
+
+#: includes/class-wp-smtp-config-admin.php:504
+msgid "Leave empty if the server does not require authentication."
+msgstr "Leer lassen, wenn der Server keine Anmeldung verlangt."
+
+#: includes/class-wp-smtp-config-admin.php:508
+msgid "Password"
+msgstr "Passwort"
+
+#: includes/class-wp-smtp-config-admin.php:511
+msgid "(unchanged)"
+msgstr "(unverändert)"
+
+#: includes/class-wp-smtp-config-admin.php:516
+msgid "From"
+msgstr "Absender"
+
+#: includes/class-wp-smtp-config-admin.php:526
+msgid "Name (optional)"
+msgstr "Name (optional)"
+
+#: includes/class-wp-smtp-config-admin.php:518
+msgid "From name"
+msgstr "Absendername"
+
+#: includes/class-wp-smtp-config-admin.php:520
+msgid "Sender address for all emails sent via this account. Most SMTP servers only accept addresses belonging to the account."
+msgstr "Absenderadresse für alle E-Mails über dieses Konto. Die meisten SMTP-Server akzeptieren nur Adressen, die zum Konto gehören."
+
+#: includes/class-wp-smtp-config-admin.php:524
+msgid "Reply-To"
+msgstr "Antwort an"
+
+#: includes/class-wp-smtp-config-admin.php:526
+msgid "Reply-To name"
+msgstr "Antwort-an-Name"
+
+#: includes/class-wp-smtp-config-admin.php:528
+msgid "Optional. Only used if the email does not already define a Reply-To address."
+msgstr "Optional. Wird nur verwendet, wenn die E-Mail nicht schon eine Antwort-an-Adresse enthält."
+
+#: includes/class-wp-smtp-config-admin.php:532
+msgid "Timeout"
+msgstr "Timeout"
+
+#: includes/class-wp-smtp-config-admin.php:535
+msgid "seconds"
+msgstr "Sekunden"
+
+#: includes/class-wp-smtp-config-admin.php:536
+msgid "How long to wait for the server. A short timeout makes the switch to the fallback account faster."
+msgstr "Wie lange auf den Server gewartet wird. Ein kurzes Timeout beschleunigt den Wechsel zum Fallback-Konto."
+
+#: includes/class-wp-smtp-config-admin.php:550
+msgid "No password stored. The password is stored encrypted and is never displayed again."
+msgstr "Kein Passwort gespeichert. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt."
+
+#: includes/class-wp-smtp-config-admin.php:556
+msgid "A password is stored (encrypted). Leave the field empty to keep it."
+msgstr "Ein Passwort ist gespeichert (verschlüsselt). Feld leer lassen, um es zu behalten."
+
+#: includes/class-wp-smtp-config-admin.php:558
+msgid "The stored password cannot be decrypted (the encryption key has changed). Please enter the password again."
+msgstr "Das gespeicherte Passwort kann nicht entschlüsselt werden (der Schlüssel hat sich geändert). Bitte das Passwort neu eingeben."
+
+#: includes/class-wp-smtp-config-admin.php:563
+msgid "Delete stored password"
+msgstr "Gespeichertes Passwort löschen"
+
+#: includes/class-wp-smtp-config-admin.php:573
+msgid "The PHP sodium extension is not available. Passwords cannot be stored."
+msgstr "Die PHP-Erweiterung sodium ist nicht verfügbar. Passwörter können nicht gespeichert werden."
+
+#: includes/class-wp-smtp-config-admin.php:582
+msgid "WP_SMTP_CONFIG_KEY is too short and is ignored. It must be at least %d characters long."
+msgstr "WP_SMTP_CONFIG_KEY ist zu kurz und wird ignoriert. Er muss mindestens %d Zeichen lang sein."
+
+#: includes/class-wp-smtp-config-admin.php:589
+msgid "Passwords are encrypted with the key WP_SMTP_CONFIG_KEY from wp-config.php."
+msgstr "Passwörter werden mit dem Schlüssel WP_SMTP_CONFIG_KEY aus der wp-config.php verschlüsselt."
+
+#: includes/class-wp-smtp-config-admin.php:596
+msgid "Passwords are currently encrypted with a key derived from the security salts in wp-config.php. If the salts are changed, the passwords must be entered again."
+msgstr "Passwörter werden derzeit mit einem Schlüssel verschlüsselt, der aus den Sicherheits-Salts der wp-config.php abgeleitet ist. Werden die Salts geändert, müssen die Passwörter neu eingegeben werden."
+
+#: includes/class-wp-smtp-config-admin.php:598
+msgid "No secure encryption key is available (the salts in wp-config.php are missing or still the defaults). Passwords cannot be stored."
+msgstr "Es ist kein sicherer Schlüssel verfügbar (die Salts in der wp-config.php fehlen oder sind noch die Standardwerte). Passwörter können nicht gespeichert werden."
+
+#: includes/class-wp-smtp-config-admin.php:601
+msgid "Recommended: add a dedicated key to wp-config.php (a new random key is generated on every page load). Existing passwords are migrated automatically."
+msgstr "Empfohlen: einen eigenen Schlüssel in die wp-config.php eintragen (bei jedem Seitenaufruf wird ein neuer Zufallsschlüssel erzeugt). Vorhandene Passwörter werden automatisch umgestellt."
+
+#: includes/class-wp-smtp-config-admin.php:609
+msgid "The primary account is currently read from the WP_SMTP_* constants in wp-config.php. Import these settings to manage them here; the password will be stored encrypted."
+msgstr "Das Hauptkonto wird derzeit aus den WP_SMTP_*-Konstanten der wp-config.php gelesen. Importiere diese Einstellungen, um sie hier zu verwalten; das Passwort wird dabei verschlüsselt gespeichert."
+
+#: includes/class-wp-smtp-config-admin.php:613
+msgid "Import settings from wp-config.php"
+msgstr "Einstellungen aus der wp-config.php importieren"
+
+#: includes/class-wp-smtp-config-admin.php:620
+msgid "WP_SMTP_* constants are still defined in wp-config.php but are ignored because settings are saved here. Please remove them, especially WP_SMTP_PASSWORD, which is stored in plain text."
+msgstr "In der wp-config.php sind noch WP_SMTP_*-Konstanten definiert. Sie werden ignoriert, weil hier Einstellungen gespeichert sind. Bitte entfernen, vor allem WP_SMTP_PASSWORD, das dort im Klartext steht."
+
+#: includes/class-wp-smtp-config-admin.php:630
+msgid "Log"
+msgstr "Protokoll"
+
+#: includes/class-wp-smtp-config-admin.php:631
+msgid "Switches to the fallback account, failed deliveries and configuration changes (most recent first). Passwords are never logged."
+msgstr "Wechsel zum Fallback-Konto, fehlgeschlagene Zustellungen und Konfigurationsänderungen (neueste zuerst). Passwörter werden nie protokolliert."
+
+#: includes/class-wp-smtp-config-admin.php:633
+msgid "No entries."
+msgstr "Keine Einträge."
+
+#: includes/class-wp-smtp-config-admin.php:638
+msgid "Time"
+msgstr "Zeit"
+
+#: includes/class-wp-smtp-config-admin.php:639
+msgid "Event"
+msgstr "Ereignis"
+
+#: includes/class-wp-smtp-config-admin.php:640
+msgid "Details"
+msgstr "Details"
+
+#: includes/class-wp-smtp-config-admin.php:651
+msgid "Fallback used"
+msgstr "Fallback verwendet"
+
+#: includes/class-wp-smtp-config-admin.php:653
+msgid "Configuration"
+msgstr "Konfiguration"
+
+#: includes/class-wp-smtp-config-admin.php:655
+msgid "Delivery failed"
+msgstr "Zustellung fehlgeschlagen"
+
+#: includes/class-wp-smtp-config-admin.php:667
+msgid "Clear Log"
+msgstr "Protokoll leeren"
+
