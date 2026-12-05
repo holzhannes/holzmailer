@@ -78,7 +78,7 @@ final class SMTP_Mailer_FB_Admin {
 	 * Request handling
 	 * ------------------------------------------------------------------ */
 
-	/** Actions of the settings page; each form carries its own nonce field "smfb_nonce_{action}". */
+	/** Actions of the settings page; each form carries its own nonce field "smtp_mailer_fb_nonce_{action}". */
 	const ACTIONS = array( 'save', 'test', 'conntest', 'import', 'clear_log' );
 
 	/** Process POST requests before any output (PRG). */
@@ -96,10 +96,10 @@ final class SMTP_Mailer_FB_Admin {
 		$action  = '';
 		$present = false;
 		foreach ( self::ACTIONS as $candidate ) {
-			$field = 'smfb_nonce_' . $candidate;
+			$field = 'smtp_mailer_fb_nonce_' . $candidate;
 			if ( isset( $_POST[ $field ] ) ) {
 				$present = true;
-				if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ $field ] ) ), 'smfb_' . $candidate ) ) {
+				if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ $field ] ) ), 'smtp_mailer_fb_' . $candidate ) ) {
 					$action = $candidate;
 					break;
 				}
@@ -143,7 +143,7 @@ final class SMTP_Mailer_FB_Admin {
 	 * @param string $action Action.
 	 */
 	private static function verify_nonce( $action ) {
-		check_admin_referer( 'smfb_' . $action, 'smfb_nonce_' . $action );
+		check_admin_referer( 'smtp_mailer_fb_' . $action, 'smtp_mailer_fb_nonce_' . $action );
 	}
 
 	/** Clear the event log. */
@@ -157,9 +157,9 @@ final class SMTP_Mailer_FB_Admin {
 
 	/** Save both accounts. */
 	private static function handle_save() {
-		check_admin_referer( 'smfb_save', 'smfb_nonce_save' );
+		check_admin_referer( 'smtp_mailer_fb_save', 'smtp_mailer_fb_nonce_save' );
 		// Each value is validated individually in sanitize_account() / sanitize_notify().
-		$input = isset( $_POST['smfb'] ) && is_array( $_POST['smfb'] ) ? map_deep( wp_unslash( $_POST['smfb'] ), array( __CLASS__, 'to_string' ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated per field (host, port, email, ...) in sanitize_account(); passwords must not be altered.
+		$input = isset( $_POST['smtp_mailer_fb'] ) && is_array( $_POST['smtp_mailer_fb'] ) ? map_deep( wp_unslash( $_POST['smtp_mailer_fb'] ), array( __CLASS__, 'to_string' ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated per field (host, port, email, ...) in sanitize_account(); passwords must not be altered.
 		$raw   = SMTP_Mailer_FB_Settings::get_raw();
 		$new   = $raw;
 
@@ -218,7 +218,7 @@ final class SMTP_Mailer_FB_Admin {
 
 	/** Send a test email. */
 	private static function handle_test() {
-		check_admin_referer( 'smfb_test', 'smfb_nonce_test' );
+		check_admin_referer( 'smtp_mailer_fb_test', 'smtp_mailer_fb_nonce_test' );
 		// Simple per-user rate limit.
 		$count = (int) self::get_user_transient( 'rate' );
 		if ( $count >= self::TEST_RATE_LIMIT ) {
@@ -227,8 +227,8 @@ final class SMTP_Mailer_FB_Admin {
 		}
 		self::set_user_transient( 'rate', $count + 1, MINUTE_IN_SECONDS );
 
-		$recipient = isset( $_POST['smfb_test_recipient'] ) ? sanitize_email( wp_unslash( $_POST['smfb_test_recipient'] ) ) : '';
-		$mode      = isset( $_POST['smfb_test_account'] ) ? sanitize_key( wp_unslash( $_POST['smfb_test_account'] ) ) : 'auto';
+		$recipient = isset( $_POST['smtp_mailer_fb_test_recipient'] ) ? sanitize_email( wp_unslash( $_POST['smtp_mailer_fb_test_recipient'] ) ) : '';
+		$mode      = isset( $_POST['smtp_mailer_fb_test_account'] ) ? sanitize_key( wp_unslash( $_POST['smtp_mailer_fb_test_account'] ) ) : 'auto';
 
 		if ( '' === $recipient || ! is_email( $recipient ) ) {
 			self::add_notice( 'error', __( 'Please enter a valid recipient email address.', 'smtp-mailer-fb' ) );
@@ -323,7 +323,7 @@ final class SMTP_Mailer_FB_Admin {
 
 	/** Step-by-step connection test without sending an email. */
 	private static function handle_connection_test() {
-		check_admin_referer( 'smfb_conntest', 'smfb_nonce_conntest' );
+		check_admin_referer( 'smtp_mailer_fb_conntest', 'smtp_mailer_fb_nonce_conntest' );
 		$count = (int) self::get_user_transient( 'rate' );
 		if ( $count >= self::TEST_RATE_LIMIT ) {
 			self::add_notice( 'error', __( 'Too many tests. Please wait a minute.', 'smtp-mailer-fb' ) );
@@ -331,7 +331,7 @@ final class SMTP_Mailer_FB_Admin {
 		}
 		self::set_user_transient( 'rate', $count + 1, MINUTE_IN_SECONDS );
 
-		$slot = isset( $_POST['smfb_conntest_account'] ) ? sanitize_key( wp_unslash( $_POST['smfb_conntest_account'] ) ) : 'primary';
+		$slot = isset( $_POST['smtp_mailer_fb_conntest_account'] ) ? sanitize_key( wp_unslash( $_POST['smtp_mailer_fb_conntest_account'] ) ) : 'primary';
 		if ( ! in_array( $slot, SMTP_Mailer_FB_Settings::slots(), true ) ) {
 			$slot = 'primary';
 		}
@@ -453,7 +453,7 @@ final class SMTP_Mailer_FB_Admin {
 
 	/** @param string $name Name. @return string */
 	private static function transient_key( $name ) {
-		return 'smfb_' . $name . '_' . get_current_user_id();
+		return 'smtp_mailer_fb_' . $name . '_' . get_current_user_id();
 	}
 
 	/**
@@ -515,7 +515,7 @@ final class SMTP_Mailer_FB_Admin {
 			?>
 
 			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>" autocomplete="off">
-				<?php wp_nonce_field( 'smfb_save', 'smfb_nonce_save' ); ?>
+				<?php wp_nonce_field( 'smtp_mailer_fb_save', 'smtp_mailer_fb_nonce_save' ); ?>
 				<?php
 				foreach ( SMTP_Mailer_FB_Settings::slots() as $slot ) {
 					$values = is_array( $form ) && isset( $form[ $slot ] ) ? array_merge( $raw['accounts'][ $slot ], $form[ $slot ] ) : $raw['accounts'][ $slot ];
@@ -530,16 +530,16 @@ final class SMTP_Mailer_FB_Admin {
 
 			<h2><?php esc_html_e( 'Send a Test Email', 'smtp-mailer-fb' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
-				<?php wp_nonce_field( 'smfb_test', 'smfb_nonce_test' ); ?>
+				<?php wp_nonce_field( 'smtp_mailer_fb_test', 'smtp_mailer_fb_nonce_test' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
-						<th scope="row"><label for="smfb_test_recipient"><?php esc_html_e( 'Recipient', 'smtp-mailer-fb' ); ?></label></th>
-						<td><input type="email" class="regular-text" name="smfb_test_recipient" id="smfb_test_recipient" required value="<?php echo esc_attr( $user->user_email ); ?>" /></td>
+						<th scope="row"><label for="smtp_mailer_fb_test_recipient"><?php esc_html_e( 'Recipient', 'smtp-mailer-fb' ); ?></label></th>
+						<td><input type="email" class="regular-text" name="smtp_mailer_fb_test_recipient" id="smtp_mailer_fb_test_recipient" required value="<?php echo esc_attr( $user->user_email ); ?>" /></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="smfb_test_account"><?php esc_html_e( 'Account', 'smtp-mailer-fb' ); ?></label></th>
+						<th scope="row"><label for="smtp_mailer_fb_test_account"><?php esc_html_e( 'Account', 'smtp-mailer-fb' ); ?></label></th>
 						<td>
-							<select name="smfb_test_account" id="smfb_test_account">
+							<select name="smtp_mailer_fb_test_account" id="smtp_mailer_fb_test_account">
 								<option value="auto"><?php esc_html_e( 'Automatic (primary, fallback on error)', 'smtp-mailer-fb' ); ?></option>
 								<option value="primary"><?php esc_html_e( 'Primary SMTP account only', 'smtp-mailer-fb' ); ?></option>
 								<option value="fallback"><?php esc_html_e( 'Fallback SMTP account only', 'smtp-mailer-fb' ); ?></option>
@@ -554,12 +554,12 @@ final class SMTP_Mailer_FB_Admin {
 			<h2><?php esc_html_e( 'Check Connection', 'smtp-mailer-fb' ); ?></h2>
 			<p class="description"><?php esc_html_e( 'Checks DNS, connection, encryption, certificate, login and sender address step by step. No email is sent.', 'smtp-mailer-fb' ); ?></p>
 			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
-				<?php wp_nonce_field( 'smfb_conntest', 'smfb_nonce_conntest' ); ?>
+				<?php wp_nonce_field( 'smtp_mailer_fb_conntest', 'smtp_mailer_fb_nonce_conntest' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
-						<th scope="row"><label for="smfb_conntest_account"><?php esc_html_e( 'Account', 'smtp-mailer-fb' ); ?></label></th>
+						<th scope="row"><label for="smtp_mailer_fb_conntest_account"><?php esc_html_e( 'Account', 'smtp-mailer-fb' ); ?></label></th>
 						<td>
-							<select name="smfb_conntest_account" id="smfb_conntest_account">
+							<select name="smtp_mailer_fb_conntest_account" id="smtp_mailer_fb_conntest_account">
 								<option value="primary"><?php echo esc_html( SMTP_Mailer_FB_Settings::slot_label( 'primary' ) ); ?></option>
 								<option value="fallback"><?php echo esc_html( SMTP_Mailer_FB_Settings::slot_label( 'fallback' ) ); ?></option>
 							</select>
@@ -591,8 +591,8 @@ final class SMTP_Mailer_FB_Admin {
 			<tr>
 				<th scope="row"><?php esc_html_e( 'Notify administrators', 'smtp-mailer-fb' ); ?></th>
 				<td>
-					<label for="smfb_notify_enabled">
-						<input type="checkbox" name="smfb[notify][enabled]" id="smfb_notify_enabled" value="1" <?php checked( ! empty( $notify['enabled'] ) ); ?> />
+					<label for="smtp_mailer_fb_notify_enabled">
+						<input type="checkbox" name="smtp_mailer_fb[notify][enabled]" id="smtp_mailer_fb_notify_enabled" value="1" <?php checked( ! empty( $notify['enabled'] ) ); ?> />
 						<?php esc_html_e( 'Send a notification when the fallback account is used', 'smtp-mailer-fb' ); ?>
 					</label>
 					<p class="description">
@@ -608,13 +608,13 @@ final class SMTP_Mailer_FB_Admin {
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="smfb_notify_interval"><?php esc_html_e( 'Maximum frequency', 'smtp-mailer-fb' ); ?></label></th>
+				<th scope="row"><label for="smtp_mailer_fb_notify_interval"><?php esc_html_e( 'Maximum frequency', 'smtp-mailer-fb' ); ?></label></th>
 				<td>
 					<?php
 					printf(
 						/* translators: %s: number input */
 						esc_html__( 'At most once every %s minutes', 'smtp-mailer-fb' ),
-						'<input type="number" class="small-text" name="smfb[notify][interval]" id="smfb_notify_interval" value="' . esc_attr( (string) $notify['interval'] ) . '" min="0" max="1440" step="1" />'
+						'<input type="number" class="small-text" name="smtp_mailer_fb[notify][interval]" id="smtp_mailer_fb_notify_interval" value="' . esc_attr( (string) $notify['interval'] ) . '" min="0" max="1440" step="1" />'
 					);
 					?>
 					<p class="description"><?php esc_html_e( '0 = notify on every use of the fallback. Further uses within the interval are counted and reported in the next notification.', 'smtp-mailer-fb' ); ?></p>
@@ -631,10 +631,10 @@ final class SMTP_Mailer_FB_Admin {
 	 */
 	private static function render_account( $slot, array $values, array $stored ) {
 		$id = static function ( $field ) use ( $slot ) {
-			return 'smfb_' . $slot . '_' . $field;
+			return 'smtp_mailer_fb_' . $slot . '_' . $field;
 		};
 		$name = static function ( $field ) use ( $slot ) {
-			return 'smfb[' . $slot . '][' . $field . ']';
+			return 'smtp_mailer_fb[' . $slot . '][' . $field . ']';
 		};
 		$is_fallback = 'fallback' === $slot;
 		?>
@@ -734,7 +734,7 @@ final class SMTP_Mailer_FB_Admin {
 	 * @param array  $stored Stored account.
 	 */
 	private static function render_password_status( $slot, array $stored ) {
-		$field_id = 'smfb_' . $slot . '_delete_password';
+		$field_id = 'smtp_mailer_fb_' . $slot . '_delete_password';
 		if ( '' === $stored['password'] ) {
 			echo '<p class="description">' . esc_html__( 'No password stored. The password is stored encrypted and is never displayed again.', 'smtp-mailer-fb' ) . '</p>';
 			return;
@@ -748,7 +748,7 @@ final class SMTP_Mailer_FB_Admin {
 		}
 		?>
 		<label for="<?php echo esc_attr( $field_id ); ?>">
-			<input type="checkbox" name="smfb[<?php echo esc_attr( $slot ); ?>][delete_password]" id="<?php echo esc_attr( $field_id ); ?>" value="1" />
+			<input type="checkbox" name="smtp_mailer_fb[<?php echo esc_attr( $slot ); ?>][delete_password]" id="<?php echo esc_attr( $field_id ); ?>" value="1" />
 			<?php esc_html_e( 'Delete stored password', 'smtp-mailer-fb' ); ?>
 		</label>
 		<?php
@@ -799,7 +799,7 @@ final class SMTP_Mailer_FB_Admin {
 				<div class="notice notice-warning">
 					<p><?php esc_html_e( 'The primary account is currently read from the WP_SMTP_* constants in wp-config.php. Import these settings to manage them here; the password will be stored encrypted.', 'smtp-mailer-fb' ); ?></p>
 					<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
-						<?php wp_nonce_field( 'smfb_import', 'smfb_nonce_import' ); ?>
+						<?php wp_nonce_field( 'smtp_mailer_fb_import', 'smtp_mailer_fb_nonce_import' ); ?>
 						<p><?php submit_button( __( 'Import settings from wp-config.php', 'smtp-mailer-fb' ), 'secondary', 'submit', false ); ?></p>
 					</form>
 				</div>
@@ -836,12 +836,12 @@ final class SMTP_Mailer_FB_Admin {
 						<td><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), isset( $entry['time'] ) ? (int) $entry['time'] : 0 ) ); ?></td>
 						<td>
 							<?php
-							$smfb_type = isset( $entry['type'] ) ? $entry['type'] : '';
-							if ( 'failover' === $smfb_type ) {
+							$smtp_mailer_fb_type = isset( $entry['type'] ) ? $entry['type'] : '';
+							if ( 'failover' === $smtp_mailer_fb_type ) {
 								esc_html_e( 'Fallback used', 'smtp-mailer-fb' );
-							} elseif ( 'notice' === $smfb_type ) {
+							} elseif ( 'notice' === $smtp_mailer_fb_type ) {
 								esc_html_e( 'Notification', 'smtp-mailer-fb' );
-							} elseif ( 'change' === $smfb_type ) {
+							} elseif ( 'change' === $smtp_mailer_fb_type ) {
 								esc_html_e( 'Configuration', 'smtp-mailer-fb' );
 							} else {
 								esc_html_e( 'Delivery failed', 'smtp-mailer-fb' );
@@ -854,7 +854,7 @@ final class SMTP_Mailer_FB_Admin {
 				</tbody>
 			</table>
 			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
-				<?php wp_nonce_field( 'smfb_clear_log', 'smfb_nonce_clear_log' ); ?>
+				<?php wp_nonce_field( 'smtp_mailer_fb_clear_log', 'smtp_mailer_fb_nonce_clear_log' ); ?>
 				<?php submit_button( __( 'Clear Log', 'smtp-mailer-fb' ), 'secondary' ); ?>
 			</form>
 		<?php endif; ?>

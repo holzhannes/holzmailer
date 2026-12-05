@@ -16,7 +16,7 @@ class SMTP_Mailer_FB_SMTP_Probe extends PHPMailer\PHPMailer\SMTP {
 	 *
 	 * @return mixed|null OpenSSLCertificate/resource or null.
 	 */
-	public function smfb_peer_certificate() {
+	public function smtp_mailer_fb_peer_certificate() {
 		if ( ! is_resource( $this->smtp_conn ) ) {
 			return null;
 		}

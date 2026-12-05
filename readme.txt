@@ -4,7 +4,7 @@ Tags: email, smtp, phpmailer, failover, multisite
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 2.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -65,6 +65,10 @@ saved in the admin. The settings page offers a one-click import; remove the cons
 4. Go to Settings -> SMTP, enter the accounts and send test emails for both accounts.
 
 == Changelog ==
+
+= 2.3.1 =
+* Plugin Check: all global variables, transients, nonces and form fields use the full prefix
+  `smtp_mailer_fb_` (no more short prefix `smfb_`).
 
 = 2.3.0 =
 * Renamed to "SMTP Mailer with fallback" (slug and text domain `smtp-mailer-fb`) for WordPress.org;

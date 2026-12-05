@@ -12,7 +12,7 @@ wurden behoben (siehe „Behobene Befunde“). Verbleibende Restrisiken sind unt
 
 | Kategorie | Maßnahmen im Plugin | Getestet |
 |---|---|---|
-| **A01 Broken Access Control** (inkl. SSRF) | Capability-Prüfung `manage_options` bzw. `manage_network_options` beim Verarbeiten (`load-`-Hook) **und** beim Rendern; aktionsgebundene Nonces (`smfb_save`, `smfb_test`, `smfb_import`, `smfb_clear_log`); nur POST für Änderungen; Post/Redirect/Get; Multisite: Verwaltung nur im Netzwerk-Admin, kein Menü für Seiten-Admins. | Redakteur → 403; POST ohne Nonce → 403; Nonce einer anderen Aktion → 403; unbekannte Aktion → 400; Seiten-Admin im Multisite → kein Zugriff. |
+| **A01 Broken Access Control** (inkl. SSRF) | Capability-Prüfung `manage_options` bzw. `manage_network_options` beim Verarbeiten (`load-`-Hook) **und** beim Rendern; aktionsgebundene Nonces (`smtp_mailer_fb_save`, `smtp_mailer_fb_test`, `smtp_mailer_fb_import`, `smtp_mailer_fb_clear_log`); nur POST für Änderungen; Post/Redirect/Get; Multisite: Verwaltung nur im Netzwerk-Admin, kein Menü für Seiten-Admins. | Redakteur → 403; POST ohne Nonce → 403; Nonce einer anderen Aktion → 403; unbekannte Aktion → 400; Seiten-Admin im Multisite → kein Zugriff. |
 | **A02 Security Misconfiguration** | Sichere Standards (STARTTLS, Port 587, Timeout 15 s); Warnung bei „keine Verschlüsselung“ mit Login; `SMTPDebug = 0`; TLS-Zertifikatsprüfung bleibt immer aktiv (keine Option zum Abschalten); `X-Frame-Options`/`Referrer-Policy` auf der Einstellungsseite; `ABSPATH`-Guard in jeder Datei; `index.php` in Unterordnern. | Selbstsigniertes Zertifikat wird abgelehnt (`unknown ca`). |
 | **A03 Software Supply Chain Failures** | Keine Fremdabhängigkeiten; nutzt nur WordPress-eigenes PHPMailer und libsodium/sodium_compat. **Neu:** Header `Update URI`, damit das gleichnamige wordpress.org-Plugin `smtp-mailer-fb` diesen Fork nicht per Update überschreiben kann. | – |
 | **A04 Cryptographic Failures** | Passwort mit XChaCha20-Poly1305 (AEAD), zufällige 192-Bit-Nonce, an den Slot gebunden (AAD). Schlüssel nie in der DB: `SMTP_MAILER_FB_KEY` (≥ 32 Zeichen) oder AUTH_KEY/SECURE_AUTH_KEY; Standard-Salts werden abgelehnt; Schlüsselableitung per BLAKE2b mit Domänentrennung; Option nicht autoloaded; Passwortfeld nur zum Schreiben (`autocomplete="new-password"`); bei fehlender Krypto wird **kein** Klartext gespeichert (fail closed). | Kein Klartext in der DB; vertauschte Chiffrate → erkannt; falscher Schlüssel → sauberer Fehler; Migration Salts → Konstante automatisch. |
@@ -54,7 +54,7 @@ wurden behoben (siehe „Behobene Befunde“). Verbleibende Restrisiken sind unt
 | Kategorie | Bewertung |
 |---|---|
 | **A04 / A09 Offenlegung von Geheimnissen im Protokoll** | Der SMTP-Mitschnitt läuft auf Debug-Stufe 3, auf der PHPMailer Zugangsdaten selbst ausblendet (Stufe 4 würde sie zeigen und wird nicht verwendet). Zusätzlich schwärzt das Plugin alles, was der Client nach `AUTH` bis zur abschließenden Serverantwort sendet, 334-Challenges, das Passwort im Klartext und als Base64 (auch `\0user\0pass`) sowie den kompletten Nachrichteninhalt zwischen `DATA` und `.`. Getestet für PLAIN und LOGIN, mit Erfolg und Fehlschlag: kein Leck im HTML, im Transient oder im Log. |
-| **A01** | Verbindungstest nur mit derselben Capability und einer eigenen Nonce (`smfb_conntest`), gemeinsames Rate-Limit mit der Test-Mail. |
+| **A01** | Verbindungstest nur mit derselben Capability und einer eigenen Nonce (`smtp_mailer_fb_conntest`), gemeinsames Rate-Limit mit der Test-Mail. |
 | **A02 / A04 Zertifikatsabruf ohne Prüfung** | Nur wenn die verifizierte Verbindung an einem Zertifikatsfehler scheitert, baut der Verbindungstest eine zweite Verbindung **ohne** Zertifikatsprüfung auf, um das Zertifikat anzuzeigen. Über diese Verbindung werden **keine** Zugangsdaten gesendet (nur Handshake, ggf. EHLO/STARTTLS, QUIT). Der echte Versand prüft Zertifikate weiterhin immer. |
 | **A06** | Der Verbindungstest prüft die Absenderadresse per `MAIL FROM` + `RSET`; es wird nie `RCPT`/`DATA` gesendet, also keine Mail. |
 | **A10** | Gefunden und behoben: PHPMailer wartete unabhängig vom Timeout bis zu 300 s (`SMTP::$Timelimit`) auf Serverantworten. Ein stummer Server verzögerte dadurch jede Mail und den Failover um 5 Minuten. Das Limit folgt jetzt dem konfigurierten Timeout. |
@@ -78,9 +78,9 @@ Restrisiko: Fällt auch das Fallback-Konto aus, kann keine Benachrichtigung gese
 
 ## Nachtrag 2.3.0: Umbenennung und Plugin-Check-Befunde
 
-* **A01 / CSRF:** Die Aktion wird jetzt über ihr Nonce-Feld (`smfb_nonce_{aktion}`) bestimmt und die Nonce
+* **A01 / CSRF:** Die Aktion wird jetzt über ihr Nonce-Feld (`smtp_mailer_fb_nonce_{aktion}`) bestimmt und die Nonce
   geprüft, bevor irgendein anderes Formularfeld gelesen wird; jeder Handler prüft sie zusätzlich selbst.
-  Ungültige/abgelaufene Nonce → `wp_nonce_ays()`. Vorher wurde `smfb_action` vor der Prüfung gelesen
+  Ungültige/abgelaufene Nonce → `wp_nonce_ays()`. Vorher wurde `smtp_mailer_fb_action` vor der Prüfung gelesen
   (nicht ausnutzbar, aber unsauber).
 * **A05:** Die Exception-Meldung, die an `wp_mail_failed` geht, ist jetzt HTML-escaped. Die Admin-Ausgabe
   dekodiert sie vor dem erneuten Escapen, damit nichts doppelt kodiert erscheint.

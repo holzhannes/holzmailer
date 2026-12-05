@@ -559,7 +559,7 @@ final class SMTP_Mailer_FB_Diagnostics {
 
 		// 5. Certificate.
 		if ( 'none' !== $enc ) {
-			$cert = self::certificate_info( $smtp->smfb_peer_certificate() );
+			$cert = self::certificate_info( $smtp->smtp_mailer_fb_peer_certificate() );
 			if ( null !== $cert ) {
 				$status  = $cert['days_left'] < 14 ? 'warn' : 'ok';
 				$steps[] = self::step( $status, __( 'Certificate', 'smtp-mailer-fb' ), self::certificate_text( $cert ) );
@@ -777,10 +777,10 @@ final class SMTP_Mailer_FB_Diagnostics {
 		if ( $smtp->connect( $prefix . $account['host'], (int) $account['port'], (int) $account['timeout'], $options ) ) {
 			if ( 'tls' === $account['encryption'] ) {
 				if ( $smtp->hello( 'localhost' ) && $smtp->startTLS() ) {
-					$cert = $smtp->smfb_peer_certificate();
+					$cert = $smtp->smtp_mailer_fb_peer_certificate();
 				}
 			} else {
-				$cert = $smtp->smfb_peer_certificate();
+				$cert = $smtp->smtp_mailer_fb_peer_certificate();
 			}
 			$smtp->quit();
 		}

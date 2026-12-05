@@ -9,26 +9,26 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-$smfb_options = array( 'smtp_mailer_fb_settings', 'smtp_mailer_fb_log', 'smtp_mailer_fb_notify_state' );
+$smtp_mailer_fb_options = array( 'smtp_mailer_fb_settings', 'smtp_mailer_fb_log', 'smtp_mailer_fb_notify_state' );
 
-foreach ( $smfb_options as $smfb_option ) {
-	delete_option( $smfb_option );
+foreach ( $smtp_mailer_fb_options as $smtp_mailer_fb_option ) {
+	delete_option( $smtp_mailer_fb_option );
 	if ( is_multisite() ) {
-		delete_site_option( $smfb_option );
+		delete_site_option( $smtp_mailer_fb_option );
 	}
 }
 
 if ( is_multisite() ) {
-	$smfb_sites = get_sites(
+	$smtp_mailer_fb_sites = get_sites(
 		array(
 			'fields' => 'ids',
 			'number' => 0,
 		)
 	);
-	foreach ( $smfb_sites as $smfb_site_id ) {
-		switch_to_blog( $smfb_site_id );
-		foreach ( $smfb_options as $smfb_option ) {
-			delete_option( $smfb_option );
+	foreach ( $smtp_mailer_fb_sites as $smtp_mailer_fb_site_id ) {
+		switch_to_blog( $smtp_mailer_fb_site_id );
+		foreach ( $smtp_mailer_fb_options as $smtp_mailer_fb_option ) {
+			delete_option( $smtp_mailer_fb_option );
 		}
 		restore_current_blog();
 	}
