@@ -4,21 +4,21 @@
  *
  * Passwords are encrypted with XChaCha20-Poly1305 (libsodium, AEAD). The key is
  * never stored in the database: it is derived either from the dedicated
- * constant SMTP_MAILER_FB_KEY (recommended) or from the AUTH_KEY /
+ * constant SMTP_MAILER_WITH_FALLBACK_KEY (recommended) or from the AUTH_KEY /
  * SECURE_AUTH_KEY salts in wp-config.php. A database dump alone is therefore
  * not sufficient to recover a password.
  *
  * Each ciphertext is bound to its account slot (primary/fallback) through the
  * associated data, so blobs cannot be swapped between slots unnoticed.
  *
- * @package SMTP_Mailer_FB
+ * @package SMTP_Mailer_With_Fallback
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class SMTP_Mailer_FB_Crypto {
+final class SMTP_Mailer_With_Fallback_Crypto {
 
 	/** Prefix of the current ciphertext format. */
 	const PREFIX = 'wpsc1:';
@@ -26,7 +26,10 @@ final class SMTP_Mailer_FB_Crypto {
 	/** Key derivation context (domain separation). */
 	const CONTEXT = 'wp-smtp-config|smtp-password|v1';
 
-	/** Minimum length of SMTP_MAILER_FB_KEY. */
+	/** Accepted key constants, current name first. */
+	const KEY_CONSTANTS = array( 'SMTP_MAILER_WITH_FALLBACK_KEY', 'SMTP_MAILER_FB_KEY', 'WP_SMTP_CONFIG_KEY' );
+
+	/** Minimum length of SMTP_MAILER_WITH_FALLBACK_KEY. */
 	const MIN_KEY_LENGTH = 32;
 
 	/** Key source identifiers. */
@@ -60,12 +63,17 @@ final class SMTP_Mailer_FB_Crypto {
 	}
 
 	/**
-	 * True if SMTP_MAILER_FB_KEY is defined but too short to be used.
+	 * True if SMTP_MAILER_WITH_FALLBACK_KEY is defined but too short to be used.
 	 *
 	 * @return bool
 	 */
 	public static function constant_too_short() {
-		return ( defined( 'SMTP_MAILER_FB_KEY' ) || defined( 'WP_SMTP_CONFIG_KEY' ) ) && null === self::constant_material();
+		foreach ( self::KEY_CONSTANTS as $name ) {
+			if ( defined( $name ) ) {
+				return null === self::constant_material();
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -104,7 +112,7 @@ final class SMTP_Mailer_FB_Crypto {
 	/**
 	 * Decrypt a stored password.
 	 *
-	 * Tries the current key first. If SMTP_MAILER_FB_KEY was added after the
+	 * Tries the current key first. If SMTP_MAILER_WITH_FALLBACK_KEY was added after the
 	 * password had been stored with the salt-derived key, the salt key is tried
 	 * as well and $needs_reencrypt is set so the caller can upgrade the blob.
 	 *
@@ -146,7 +154,7 @@ final class SMTP_Mailer_FB_Crypto {
 	}
 
 	/**
-	 * Generate a random value suitable for SMTP_MAILER_FB_KEY.
+	 * Generate a random value suitable for SMTP_MAILER_WITH_FALLBACK_KEY.
 	 *
 	 * @return string
 	 */
@@ -201,8 +209,8 @@ final class SMTP_Mailer_FB_Crypto {
 
 	/** @return string|null */
 	private static function constant_material() {
-		// WP_SMTP_CONFIG_KEY: name used up to version 2.2 (same value -> same key).
-		foreach ( array( 'SMTP_MAILER_FB_KEY', 'WP_SMTP_CONFIG_KEY' ) as $name ) {
+		// Former names: SMTP_MAILER_FB_KEY (2.3.x), WP_SMTP_CONFIG_KEY (up to 2.2). Same value -> same key.
+		foreach ( self::KEY_CONSTANTS as $name ) {
 			if ( defined( $name ) ) {
 				$value = constant( $name );
 				if ( is_string( $value ) && strlen( $value ) >= self::MIN_KEY_LENGTH ) {
@@ -214,12 +222,20 @@ final class SMTP_Mailer_FB_Crypto {
 	}
 
 	/**
-	 * True if only the old constant name WP_SMTP_CONFIG_KEY is used.
+	 * Name of the former key constant in use, or '' if the current name (or none) is used.
 	 *
-	 * @return bool
+	 * @return string
 	 */
-	public static function uses_legacy_constant() {
-		return ! defined( 'SMTP_MAILER_FB_KEY' ) && defined( 'WP_SMTP_CONFIG_KEY' ) && null !== self::constant_material();
+	public static function legacy_constant_name() {
+		if ( defined( 'SMTP_MAILER_WITH_FALLBACK_KEY' ) || null === self::constant_material() ) {
+			return '';
+		}
+		foreach ( array_slice( self::KEY_CONSTANTS, 1 ) as $name ) {
+			if ( defined( $name ) ) {
+				return $name;
+			}
+		}
+		return '';
 	}
 
 	/**

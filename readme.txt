@@ -1,10 +1,10 @@
 === SMTP Mailer with fallback ===
-Contributors: pCoLaSD, holzhannes
+Contributors: holzhannes
 Tags: email, smtp, phpmailer, failover, multisite
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.3.1
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,28 +29,35 @@ Send WordPress email via SMTP with a primary and an automatic fallback account, 
 * Admin notification on failover: all administrators (super admins on multisite) receive an
   email through the fallback account with the error details of the primary account. Throttled
   (default: at most once per hour, suppressed failovers are counted). Never sent by the connection
-  test. Recipients can be changed with the filter `smtp_mailer_fb_notification_recipients`.
+  test. Recipients can be changed with the filter `smtp_mailer_with_fallback_notification_recipients`.
 * Log of failovers, notifications, failed deliveries and configuration changes (never contains passwords).
-  Developers can hook into `smtp_mailer_fb_failover` for alerting.
+  Developers can hook into `smtp_mailer_with_fallback_failover` for alerting.
+
+= Credits =
+
+This plugin is a fork of [WP SMTP Config](https://wordpress.org/plugins/wp-smtp-config/) 1.2 by
+Daniel Schröder. Since then it has been largely rewritten (settings UI, fallback account,
+encrypted password storage, diagnostics, admin notifications). Thanks to Daniel for the original work.
 
 = Password security =
 
 * Passwords are encrypted with XChaCha20-Poly1305 (libsodium, authenticated encryption) and are
   never shown again in the admin (write-only field).
 * The key is not stored in the database. Recommended: define a dedicated key in wp-config.php:
-  `define( 'SMTP_MAILER_FB_KEY', '...at least 32 random characters...' );`
+  `define( 'SMTP_MAILER_WITH_FALLBACK_KEY', '...at least 32 random characters...' );`
   The settings page shows a freshly generated key. Without it, the key is derived from AUTH_KEY and
-  SECURE_AUTH_KEY. Switching to SMTP_MAILER_FB_KEY later migrates stored passwords automatically.
+  SECURE_AUTH_KEY. Switching to SMTP_MAILER_WITH_FALLBACK_KEY later migrates stored passwords automatically.
 * The password is put into PHPMailer only immediately before the SMTP transaction and wiped
   afterwards, so other plugins' phpmailer_init callbacks never see it.
 * If you change or lose the key, re-enter the passwords.
 
-= Upgrading from "WP SMTP Config" 2.x =
+= Upgrading from "WP SMTP Config" or "SMTP Mailer with fallback" 2.3 =
 
-The plugin was renamed (new folder `smtp-mailer-fb`). Install and activate it, then deactivate and
-delete the old "WP SMTP Config". On activation all settings, the encrypted passwords and the log are
-taken over automatically. An existing `WP_SMTP_CONFIG_KEY` keeps working; you may rename it to
-`SMTP_MAILER_FB_KEY` (same value). Filters and actions now use the prefix `smtp_mailer_fb_`.
+The plugin folder is now `smtp-mailer-with-fallback`. Install and activate it, then deactivate and
+delete the old plugin. On activation all settings, the encrypted passwords and the log are taken
+over automatically. An existing `WP_SMTP_CONFIG_KEY` or `SMTP_MAILER_FB_KEY` keeps working; you may
+rename it to `SMTP_MAILER_WITH_FALLBACK_KEY` (same value). Filters and actions use the prefix
+`smtp_mailer_with_fallback_`.
 
 = Upgrading from 1.x =
 
@@ -59,20 +66,26 @@ saved in the admin. The settings page offers a one-click import; remove the cons
 
 == Installation ==
 
-1. Upload the `smtp-mailer-fb` folder to `/wp-content/plugins/`.
+1. Upload the `smtp-mailer-with-fallback` folder to `/wp-content/plugins/`.
 2. Activate the plugin (network-activate on multisite to manage it network-wide).
-3. Optional but recommended: add `SMTP_MAILER_FB_KEY` to wp-config.php.
+3. Optional but recommended: add `SMTP_MAILER_WITH_FALLBACK_KEY` to wp-config.php.
 4. Go to Settings -> SMTP, enter the accounts and send test emails for both accounts.
 
 == Changelog ==
 
+= 2.4.0 =
+* Slug, folder and text domain renamed to `smtp-mailer-with-fallback` (matching the plugin name on
+  WordPress.org); all prefixes are now `smtp_mailer_with_fallback_` / `SMTP_Mailer_With_Fallback_`.
+* Automatic migration from 2.3.x and from "WP SMTP Config"; former key constants still accepted.
+* Credits for the original plugin, GitHub deployment workflow.
+
 = 2.3.1 =
 * Plugin Check: all global variables, transients, nonces and form fields use the full prefix
-  `smtp_mailer_fb_` (no more short prefix `smfb_`).
+  `smtp_mailer_with_fallback_` (no more short prefix `smfb_`).
 
 = 2.3.0 =
-* Renamed to "SMTP Mailer with fallback" (slug and text domain `smtp-mailer-fb`) for WordPress.org;
-  all classes, options, hooks and constants use the prefix `smtp_mailer_fb_` / `SMTP_Mailer_FB_`.
+* Renamed to "SMTP Mailer with fallback" (slug and text domain `smtp-mailer-with-fallback`) for WordPress.org;
+  all classes, options, hooks and constants use the prefix `smtp_mailer_with_fallback_` / `SMTP_Mailer_With_Fallback_`.
   Settings are migrated automatically on activation; `WP_SMTP_CONFIG_KEY` is still supported.
 * Plugin Check fixes: nonce verification before reading any form data, escaped exception message,
   translators comment, no Update URI header, no manual textdomain loading, tested up to 7.1.

@@ -2,21 +2,21 @@
 /**
  * SMTP client used by the connection test; exposes the peer certificate.
  *
- * @package SMTP_Mailer_FB
+ * @package SMTP_Mailer_With_Fallback
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class SMTP_Mailer_FB_SMTP_Probe extends PHPMailer\PHPMailer\SMTP {
+class SMTP_Mailer_With_Fallback_SMTP_Probe extends PHPMailer\PHPMailer\SMTP {
 
 	/**
 	 * Peer certificate of the current TLS connection (requires capture_peer_cert).
 	 *
 	 * @return mixed|null OpenSSLCertificate/resource or null.
 	 */
-	public function smtp_mailer_fb_peer_certificate() {
+	public function smtp_mailer_with_fallback_peer_certificate() {
 		if ( ! is_resource( $this->smtp_conn ) ) {
 			return null;
 		}

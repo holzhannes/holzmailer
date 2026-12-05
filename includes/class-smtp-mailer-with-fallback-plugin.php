@@ -2,14 +2,14 @@
 /**
  * Runtime integration with wp_mail().
  *
- * @package SMTP_Mailer_FB
+ * @package SMTP_Mailer_With_Fallback
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class SMTP_Mailer_FB_Plugin {
+final class SMTP_Mailer_With_Fallback_Plugin {
 
 	/**
 	 * Restrict sending to one account (used by the test function).
@@ -76,17 +76,17 @@ final class SMTP_Mailer_FB_Plugin {
 		if ( ! class_exists( 'WP_PHPMailer', false ) && file_exists( ABSPATH . WPINC . '/class-wp-phpmailer.php' ) ) {
 			require_once ABSPATH . WPINC . '/class-wp-phpmailer.php';
 		}
-		require_once SMTP_MAILER_FB_DIR . 'includes/class-smtp-mailer-fb-diagnostics.php';
-		require_once SMTP_MAILER_FB_DIR . 'includes/class-smtp-mailer-fb-mailer.php';
-		require_once SMTP_MAILER_FB_DIR . 'includes/class-smtp-mailer-fb-notifier.php';
+		require_once SMTP_MAILER_WITH_FALLBACK_DIR . 'includes/class-smtp-mailer-with-fallback-diagnostics.php';
+		require_once SMTP_MAILER_WITH_FALLBACK_DIR . 'includes/class-smtp-mailer-with-fallback-mailer.php';
+		require_once SMTP_MAILER_WITH_FALLBACK_DIR . 'includes/class-smtp-mailer-with-fallback-notifier.php';
 
-		if ( $phpmailer instanceof SMTP_Mailer_FB_Mailer ) {
+		if ( $phpmailer instanceof SMTP_Mailer_With_Fallback_Mailer ) {
 			return $atts;
 		}
 
 		$replaceable = array( 'PHPMailer\\PHPMailer\\PHPMailer', 'WP_PHPMailer' );
 		if ( null === $phpmailer || ! is_object( $phpmailer ) || in_array( get_class( $phpmailer ), $replaceable, true ) ) {
-			$phpmailer = new SMTP_Mailer_FB_Mailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			$phpmailer = new SMTP_Mailer_With_Fallback_Mailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 			$phpmailer::$validator = static function ( $email ) {
 				return (bool) is_email( $email );
 			};
@@ -102,7 +102,7 @@ final class SMTP_Mailer_FB_Plugin {
 	 * @param PHPMailer\PHPMailer\PHPMailer $mailer Mailer.
 	 */
 	public static function phpmailer_init( $mailer ) {
-		if ( class_exists( 'SMTP_Mailer_FB_Mailer', false ) && $mailer instanceof SMTP_Mailer_FB_Mailer ) {
+		if ( class_exists( 'SMTP_Mailer_With_Fallback_Mailer', false ) && $mailer instanceof SMTP_Mailer_With_Fallback_Mailer ) {
 			return;
 		}
 		$account = self::active_account();
@@ -184,8 +184,8 @@ final class SMTP_Mailer_FB_Plugin {
 		if ( '' !== $account['from_name'] ) {
 			return $account['from_name'];
 		}
-		if ( SMTP_Mailer_FB_Settings::SLOT_FALLBACK === $account['slot'] ) {
-			$primary = SMTP_Mailer_FB_Settings::get_account( SMTP_Mailer_FB_Settings::SLOT_PRIMARY );
+		if ( SMTP_Mailer_With_Fallback_Settings::SLOT_FALLBACK === $account['slot'] ) {
+			$primary = SMTP_Mailer_With_Fallback_Settings::get_account( SMTP_Mailer_With_Fallback_Settings::SLOT_PRIMARY );
 			if ( null !== $primary && '' !== $primary['from_name'] ) {
 				return $primary['from_name'];
 			}
@@ -214,12 +214,12 @@ final class SMTP_Mailer_FB_Plugin {
 	 */
 	public static function account_chain() {
 		if ( null !== self::$forced_slot ) {
-			$account = SMTP_Mailer_FB_Settings::get_account( self::$forced_slot );
+			$account = SMTP_Mailer_With_Fallback_Settings::get_account( self::$forced_slot );
 			return $account ? array( $account ) : array();
 		}
 		$chain = array();
-		foreach ( SMTP_Mailer_FB_Settings::slots() as $slot ) {
-			$account = SMTP_Mailer_FB_Settings::get_account( $slot );
+		foreach ( SMTP_Mailer_With_Fallback_Settings::slots() as $slot ) {
+			$account = SMTP_Mailer_With_Fallback_Settings::get_account( $slot );
 			if ( null !== $account ) {
 				$chain[] = $account;
 			}
@@ -231,7 +231,7 @@ final class SMTP_Mailer_FB_Plugin {
 	 * @param string|null $slot Slot or null for normal operation.
 	 */
 	public static function force_slot( $slot ) {
-		self::$forced_slot = in_array( $slot, SMTP_Mailer_FB_Settings::slots(), true ) ? $slot : null;
+		self::$forced_slot = in_array( $slot, SMTP_Mailer_With_Fallback_Settings::slots(), true ) ? $slot : null;
 	}
 
 	/** @param array $report Report. */
