@@ -2,14 +2,14 @@
 /**
  * Runtime integration with wp_mail().
  *
- * @package WP_SMTP_Config
+ * @package SMTP_Mailer_FB
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WP_SMTP_Config_Plugin {
+final class SMTP_Mailer_FB_Plugin {
 
 	/**
 	 * Restrict sending to one account (used by the test function).
@@ -42,7 +42,6 @@ final class WP_SMTP_Config_Plugin {
 
 	/** Register hooks. */
 	public static function init() {
-		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
 		// Late priority: run after other wp_mail filters, right before the PHPMailer instance is (re)used.
 		add_filter( 'wp_mail', array( __CLASS__, 'install_mailer' ), PHP_INT_MAX );
 		add_filter( 'wp_mail_from', array( __CLASS__, 'filter_from' ), 20 );
@@ -50,10 +49,6 @@ final class WP_SMTP_Config_Plugin {
 		add_action( 'phpmailer_init', array( __CLASS__, 'phpmailer_init' ), 10 );
 	}
 
-	/** Load translations. */
-	public static function load_textdomain() {
-		load_plugin_textdomain( 'wp-smtp-config', false, dirname( plugin_basename( WP_SMTP_CONFIG_FILE ) ) . '/languages' );
-	}
 
 	/**
 	 * Ensure the global $phpmailer is our failover-capable subclass.
@@ -81,17 +76,17 @@ final class WP_SMTP_Config_Plugin {
 		if ( ! class_exists( 'WP_PHPMailer', false ) && file_exists( ABSPATH . WPINC . '/class-wp-phpmailer.php' ) ) {
 			require_once ABSPATH . WPINC . '/class-wp-phpmailer.php';
 		}
-		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-diagnostics.php';
-		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-mailer.php';
-		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-notifier.php';
+		require_once SMTP_MAILER_FB_DIR . 'includes/class-smtp-mailer-fb-diagnostics.php';
+		require_once SMTP_MAILER_FB_DIR . 'includes/class-smtp-mailer-fb-mailer.php';
+		require_once SMTP_MAILER_FB_DIR . 'includes/class-smtp-mailer-fb-notifier.php';
 
-		if ( $phpmailer instanceof WP_SMTP_Config_Mailer ) {
+		if ( $phpmailer instanceof SMTP_Mailer_FB_Mailer ) {
 			return $atts;
 		}
 
 		$replaceable = array( 'PHPMailer\\PHPMailer\\PHPMailer', 'WP_PHPMailer' );
 		if ( null === $phpmailer || ! is_object( $phpmailer ) || in_array( get_class( $phpmailer ), $replaceable, true ) ) {
-			$phpmailer = new WP_SMTP_Config_Mailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			$phpmailer = new SMTP_Mailer_FB_Mailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 			$phpmailer::$validator = static function ( $email ) {
 				return (bool) is_email( $email );
 			};
@@ -107,7 +102,7 @@ final class WP_SMTP_Config_Plugin {
 	 * @param PHPMailer\PHPMailer\PHPMailer $mailer Mailer.
 	 */
 	public static function phpmailer_init( $mailer ) {
-		if ( class_exists( 'WP_SMTP_Config_Mailer', false ) && $mailer instanceof WP_SMTP_Config_Mailer ) {
+		if ( class_exists( 'SMTP_Mailer_FB_Mailer', false ) && $mailer instanceof SMTP_Mailer_FB_Mailer ) {
 			return;
 		}
 		$account = self::active_account();
@@ -189,8 +184,8 @@ final class WP_SMTP_Config_Plugin {
 		if ( '' !== $account['from_name'] ) {
 			return $account['from_name'];
 		}
-		if ( WP_SMTP_Config_Settings::SLOT_FALLBACK === $account['slot'] ) {
-			$primary = WP_SMTP_Config_Settings::get_account( WP_SMTP_Config_Settings::SLOT_PRIMARY );
+		if ( SMTP_Mailer_FB_Settings::SLOT_FALLBACK === $account['slot'] ) {
+			$primary = SMTP_Mailer_FB_Settings::get_account( SMTP_Mailer_FB_Settings::SLOT_PRIMARY );
 			if ( null !== $primary && '' !== $primary['from_name'] ) {
 				return $primary['from_name'];
 			}
@@ -219,12 +214,12 @@ final class WP_SMTP_Config_Plugin {
 	 */
 	public static function account_chain() {
 		if ( null !== self::$forced_slot ) {
-			$account = WP_SMTP_Config_Settings::get_account( self::$forced_slot );
+			$account = SMTP_Mailer_FB_Settings::get_account( self::$forced_slot );
 			return $account ? array( $account ) : array();
 		}
 		$chain = array();
-		foreach ( WP_SMTP_Config_Settings::slots() as $slot ) {
-			$account = WP_SMTP_Config_Settings::get_account( $slot );
+		foreach ( SMTP_Mailer_FB_Settings::slots() as $slot ) {
+			$account = SMTP_Mailer_FB_Settings::get_account( $slot );
 			if ( null !== $account ) {
 				$chain[] = $account;
 			}
@@ -236,7 +231,7 @@ final class WP_SMTP_Config_Plugin {
 	 * @param string|null $slot Slot or null for normal operation.
 	 */
 	public static function force_slot( $slot ) {
-		self::$forced_slot = in_array( $slot, WP_SMTP_Config_Settings::slots(), true ) ? $slot : null;
+		self::$forced_slot = in_array( $slot, SMTP_Mailer_FB_Settings::slots(), true ) ? $slot : null;
 	}
 
 	/** @param array $report Report. */

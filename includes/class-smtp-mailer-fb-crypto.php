@@ -4,21 +4,21 @@
  *
  * Passwords are encrypted with XChaCha20-Poly1305 (libsodium, AEAD). The key is
  * never stored in the database: it is derived either from the dedicated
- * constant WP_SMTP_CONFIG_KEY (recommended) or from the AUTH_KEY /
+ * constant SMTP_MAILER_FB_KEY (recommended) or from the AUTH_KEY /
  * SECURE_AUTH_KEY salts in wp-config.php. A database dump alone is therefore
  * not sufficient to recover a password.
  *
  * Each ciphertext is bound to its account slot (primary/fallback) through the
  * associated data, so blobs cannot be swapped between slots unnoticed.
  *
- * @package WP_SMTP_Config
+ * @package SMTP_Mailer_FB
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WP_SMTP_Config_Crypto {
+final class SMTP_Mailer_FB_Crypto {
 
 	/** Prefix of the current ciphertext format. */
 	const PREFIX = 'wpsc1:';
@@ -26,7 +26,7 @@ final class WP_SMTP_Config_Crypto {
 	/** Key derivation context (domain separation). */
 	const CONTEXT = 'wp-smtp-config|smtp-password|v1';
 
-	/** Minimum length of WP_SMTP_CONFIG_KEY. */
+	/** Minimum length of SMTP_MAILER_FB_KEY. */
 	const MIN_KEY_LENGTH = 32;
 
 	/** Key source identifiers. */
@@ -60,12 +60,12 @@ final class WP_SMTP_Config_Crypto {
 	}
 
 	/**
-	 * True if WP_SMTP_CONFIG_KEY is defined but too short to be used.
+	 * True if SMTP_MAILER_FB_KEY is defined but too short to be used.
 	 *
 	 * @return bool
 	 */
 	public static function constant_too_short() {
-		return defined( 'WP_SMTP_CONFIG_KEY' ) && null === self::constant_material();
+		return ( defined( 'SMTP_MAILER_FB_KEY' ) || defined( 'WP_SMTP_CONFIG_KEY' ) ) && null === self::constant_material();
 	}
 
 	/**
@@ -104,7 +104,7 @@ final class WP_SMTP_Config_Crypto {
 	/**
 	 * Decrypt a stored password.
 	 *
-	 * Tries the current key first. If WP_SMTP_CONFIG_KEY was added after the
+	 * Tries the current key first. If SMTP_MAILER_FB_KEY was added after the
 	 * password had been stored with the salt-derived key, the salt key is tried
 	 * as well and $needs_reencrypt is set so the caller can upgrade the blob.
 	 *
@@ -146,7 +146,7 @@ final class WP_SMTP_Config_Crypto {
 	}
 
 	/**
-	 * Generate a random value suitable for WP_SMTP_CONFIG_KEY.
+	 * Generate a random value suitable for SMTP_MAILER_FB_KEY.
 	 *
 	 * @return string
 	 */
@@ -201,10 +201,25 @@ final class WP_SMTP_Config_Crypto {
 
 	/** @return string|null */
 	private static function constant_material() {
-		if ( defined( 'WP_SMTP_CONFIG_KEY' ) && is_string( WP_SMTP_CONFIG_KEY ) && strlen( WP_SMTP_CONFIG_KEY ) >= self::MIN_KEY_LENGTH ) {
-			return 'constant|' . WP_SMTP_CONFIG_KEY;
+		// WP_SMTP_CONFIG_KEY: name used up to version 2.2 (same value -> same key).
+		foreach ( array( 'SMTP_MAILER_FB_KEY', 'WP_SMTP_CONFIG_KEY' ) as $name ) {
+			if ( defined( $name ) ) {
+				$value = constant( $name );
+				if ( is_string( $value ) && strlen( $value ) >= self::MIN_KEY_LENGTH ) {
+					return 'constant|' . $value;
+				}
+			}
 		}
 		return null;
+	}
+
+	/**
+	 * True if only the old constant name WP_SMTP_CONFIG_KEY is used.
+	 *
+	 * @return bool
+	 */
+	public static function uses_legacy_constant() {
+		return ! defined( 'SMTP_MAILER_FB_KEY' ) && defined( 'WP_SMTP_CONFIG_KEY' ) && null !== self::constant_material();
 	}
 
 	/**

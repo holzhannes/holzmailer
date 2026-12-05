@@ -7,16 +7,16 @@
  * with the message currently being sent nor triggers filters, hooks or
  * another failover.
  *
- * @package WP_SMTP_Config
+ * @package SMTP_Mailer_FB
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WP_SMTP_Config_Notifier {
+final class SMTP_Mailer_FB_Notifier {
 
-	const STATE_OPTION = 'wp_smtp_config_notify_state';
+	const STATE_OPTION = 'smtp_mailer_fb_notify_state';
 
 	/**
 	 * Notify the administrators about a failover, respecting the throttle interval.
@@ -26,19 +26,19 @@ final class WP_SMTP_Config_Notifier {
 	 * @return array{sent:bool,recipients:int,reason:string}
 	 */
 	public static function maybe_notify( array $report, $is_test = false ) {
-		$settings = WP_SMTP_Config_Settings::get_notify_settings();
+		$settings = SMTP_Mailer_FB_Settings::get_notify_settings();
 		if ( empty( $settings['enabled'] ) ) {
-			return self::result( false, 0, __( 'Notifications are disabled.', 'wp-smtp-config' ) );
+			return self::result( false, 0, __( 'Notifications are disabled.', 'smtp-mailer-fb' ) );
 		}
 
-		$fallback = WP_SMTP_Config_Settings::get_account( WP_SMTP_Config_Settings::SLOT_FALLBACK );
+		$fallback = SMTP_Mailer_FB_Settings::get_account( SMTP_Mailer_FB_Settings::SLOT_FALLBACK );
 		if ( null === $fallback || ! empty( $fallback['password_error'] ) ) {
-			return self::result( false, 0, __( 'The fallback account is not available.', 'wp-smtp-config' ) );
+			return self::result( false, 0, __( 'The fallback account is not available.', 'smtp-mailer-fb' ) );
 		}
 
 		$recipients = self::recipients();
 		if ( empty( $recipients ) ) {
-			return self::result( false, 0, __( 'No administrator with a valid email address found.', 'wp-smtp-config' ) );
+			return self::result( false, 0, __( 'No administrator with a valid email address found.', 'smtp-mailer-fb' ) );
 		}
 
 		// Throttle: at most one notification per interval; count suppressed failovers.
@@ -48,15 +48,15 @@ final class WP_SMTP_Config_Notifier {
 		if ( ! $is_test && $interval > 0 && $state['last_sent'] > 0 && ( time() - $state['last_sent'] ) < $interval ) {
 			$state['suppressed'] = $suppressed + 1;
 			self::save_state( $state );
-			return self::result( false, 0, __( 'Throttled: a notification was already sent recently.', 'wp-smtp-config' ) );
+			return self::result( false, 0, __( 'Throttled: a notification was already sent recently.', 'smtp-mailer-fb' ) );
 		}
 
 		$error = self::send( $fallback, $recipients, $report, $is_test ? 0 : $suppressed, (int) $settings['interval'] );
 		if ( '' !== $error ) {
-			WP_SMTP_Config_Settings::log_event(
+			SMTP_Mailer_FB_Settings::log_event(
 				'failure',
 				/* translators: %s: error message */
-				sprintf( __( 'The admin notification about the fallback could not be sent: %s', 'wp-smtp-config' ), $error )
+				sprintf( __( 'The admin notification about the fallback could not be sent: %s', 'smtp-mailer-fb' ), $error )
 			);
 			return self::result( false, 0, $error );
 		}
@@ -69,10 +69,10 @@ final class WP_SMTP_Config_Notifier {
 				)
 			);
 		}
-		WP_SMTP_Config_Settings::log_event(
+		SMTP_Mailer_FB_Settings::log_event(
 			'notice',
 			/* translators: %d: number of recipients */
-			sprintf( _n( 'Admin notification about the fallback sent to %d recipient.', 'Admin notification about the fallback sent to %d recipients.', count( $recipients ), 'wp-smtp-config' ), count( $recipients ) )
+			sprintf( _n( 'Admin notification about the fallback sent to %d recipient.', 'Admin notification about the fallback sent to %d recipients.', count( $recipients ), 'smtp-mailer-fb' ), count( $recipients ) )
 		);
 		return self::result( true, count( $recipients ), '' );
 	}
@@ -84,7 +84,7 @@ final class WP_SMTP_Config_Notifier {
 	 */
 	public static function recipients() {
 		$emails = array();
-		if ( WP_SMTP_Config_Settings::is_network_mode() ) {
+		if ( SMTP_Mailer_FB_Settings::is_network_mode() ) {
 			foreach ( (array) get_super_admins() as $login ) {
 				$user = get_user_by( 'login', $login );
 				if ( $user ) {
@@ -109,11 +109,11 @@ final class WP_SMTP_Config_Notifier {
 		 *
 		 * @param string[] $emails Email addresses.
 		 */
-		$emails = (array) apply_filters( 'wp_smtp_config_notification_recipients', $emails );
+		$emails = (array) apply_filters( 'smtp_mailer_fb_notification_recipients', $emails );
 
 		$valid = array();
 		foreach ( $emails as $email ) {
-			$email = WP_SMTP_Config_Settings::sanitize_email_value( (string) $email );
+			$email = SMTP_Mailer_FB_Settings::sanitize_email_value( (string) $email );
 			if ( '' !== $email ) {
 				$valid[ strtolower( $email ) ] = $email;
 			}
@@ -140,11 +140,11 @@ final class WP_SMTP_Config_Notifier {
 			restore_previous_locale();
 		}
 
-		$mailer = new WP_SMTP_Config_Mailer_Base( true );
+		$mailer = new SMTP_Mailer_FB_Mailer_Base( true );
 		$error  = '';
 		try {
 			$mailer->CharSet = 'UTF-8';
-			WP_SMTP_Config_Plugin::apply_account( $mailer, $fallback, true );
+			SMTP_Mailer_FB_Plugin::apply_account( $mailer, $fallback, true );
 			if ( '' === $fallback['from_email'] ) {
 				$mailer->setFrom( self::default_from(), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), false );
 			}
@@ -161,7 +161,7 @@ final class WP_SMTP_Config_Notifier {
 				$mailer->send();
 			}
 		} catch ( \Throwable $e ) {
-			$error = WP_SMTP_Config_Settings::truncate( wp_strip_all_tags( $e->getMessage() ), 300 );
+			$error = SMTP_Mailer_FB_Settings::truncate( wp_strip_all_tags( $e->getMessage() ), 300 );
 			if ( '' !== $fallback['password'] && strlen( $fallback['password'] ) >= 4 ) {
 				$error = str_replace( $fallback['password'], '********', $error );
 			}
@@ -175,7 +175,7 @@ final class WP_SMTP_Config_Notifier {
 	/** @return string */
 	private static function subject() {
 		/* translators: %s: site name */
-		return sprintf( __( '[%s] SMTP: the fallback account was used', 'wp-smtp-config' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		return sprintf( __( '[%s] SMTP: the fallback account was used', 'smtp-mailer-fb' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
 	}
 
 	/**
@@ -186,53 +186,53 @@ final class WP_SMTP_Config_Notifier {
 	 */
 	private static function body( array $report, $suppressed, $interval ) {
 		$primary = isset( $report[0] ) ? $report[0] : array();
-		$account = WP_SMTP_Config_Settings::get_account( WP_SMTP_Config_Settings::SLOT_PRIMARY );
-		$na      = __( '(none)', 'wp-smtp-config' );
+		$account = SMTP_Mailer_FB_Settings::get_account( SMTP_Mailer_FB_Settings::SLOT_PRIMARY );
+		$na      = __( '(none)', 'smtp-mailer-fb' );
 
 		$lines   = array();
-		$lines[] = __( 'The primary SMTP account could not send an email. The email was delivered through the fallback SMTP account instead.', 'wp-smtp-config' );
+		$lines[] = __( 'The primary SMTP account could not send an email. The email was delivered through the fallback SMTP account instead.', 'smtp-mailer-fb' );
 		$lines[] = '';
 		/* translators: %s: site URL */
-		$lines[] = sprintf( __( 'Website: %s', 'wp-smtp-config' ), WP_SMTP_Config_Settings::is_network_mode() ? network_home_url() : home_url() );
+		$lines[] = sprintf( __( 'Website: %s', 'smtp-mailer-fb' ), SMTP_Mailer_FB_Settings::is_network_mode() ? network_home_url() : home_url() );
 		/* translators: %s: date and time */
-		$lines[] = sprintf( __( 'Time: %s', 'wp-smtp-config' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
+		$lines[] = sprintf( __( 'Time: %s', 'smtp-mailer-fb' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
 		if ( null !== $account ) {
 			/* translators: 1: host, 2: port, 3: encryption */
-			$lines[] = sprintf( __( 'Primary account: %1$s:%2$d (encryption: %3$s)', 'wp-smtp-config' ), trim( $account['host'], '[]' ), (int) $account['port'], strtoupper( $account['encryption'] ) );
+			$lines[] = sprintf( __( 'Primary account: %1$s:%2$d (encryption: %3$s)', 'smtp-mailer-fb' ), trim( $account['host'], '[]' ), (int) $account['port'], strtoupper( $account['encryption'] ) );
 		}
 		$lines[] = '';
-		$lines[] = __( 'Error details of the primary account', 'wp-smtp-config' );
+		$lines[] = __( 'Error details of the primary account', 'smtp-mailer-fb' );
 		$lines[] = '----------------------------------------';
 		/* translators: %s: cause */
-		$lines[] = sprintf( __( 'Cause: %s', 'wp-smtp-config' ), ! empty( $primary['summary'] ) ? $primary['summary'] : ( ! empty( $primary['error'] ) ? $primary['error'] : $na ) );
+		$lines[] = sprintf( __( 'Cause: %s', 'smtp-mailer-fb' ), ! empty( $primary['summary'] ) ? $primary['summary'] : ( ! empty( $primary['error'] ) ? $primary['error'] : $na ) );
 		/* translators: %s: server response */
-		$lines[] = sprintf( __( 'Server response: %s', 'wp-smtp-config' ), ! empty( $primary['server_reply'] ) ? $primary['server_reply'] : $na );
+		$lines[] = sprintf( __( 'Server response: %s', 'smtp-mailer-fb' ), ! empty( $primary['server_reply'] ) ? $primary['server_reply'] : $na );
 		/* translators: %s: hint */
-		$lines[] = sprintf( __( 'What to check: %s', 'wp-smtp-config' ), ! empty( $primary['hint'] ) ? $primary['hint'] : $na );
+		$lines[] = sprintf( __( 'What to check: %s', 'smtp-mailer-fb' ), ! empty( $primary['hint'] ) ? $primary['hint'] : $na );
 		if ( ! empty( $primary['raw_error'] ) ) {
 			/* translators: %s: error message */
-			$lines[] = sprintf( __( 'Technical message: %s', 'wp-smtp-config' ), $primary['raw_error'] );
+			$lines[] = sprintf( __( 'Technical message: %s', 'smtp-mailer-fb' ), $primary['raw_error'] );
 		}
 		$lines[] = '';
 		if ( $suppressed > 0 ) {
 			/* translators: %d: count */
-			$lines[] = sprintf( _n( 'Since the last notification the fallback account was used %d more time.', 'Since the last notification the fallback account was used %d more times.', $suppressed, 'wp-smtp-config' ), $suppressed );
+			$lines[] = sprintf( _n( 'Since the last notification the fallback account was used %d more time.', 'Since the last notification the fallback account was used %d more times.', $suppressed, 'smtp-mailer-fb' ), $suppressed );
 		}
 		if ( $interval > 0 ) {
 			/* translators: %d: minutes */
-			$lines[] = sprintf( _n( 'Until the problem is fixed, you will be notified at most once every %d minute.', 'Until the problem is fixed, you will be notified at most once every %d minutes.', $interval, 'wp-smtp-config' ), $interval );
+			$lines[] = sprintf( _n( 'Until the problem is fixed, you will be notified at most once every %d minute.', 'Until the problem is fixed, you will be notified at most once every %d minutes.', $interval, 'smtp-mailer-fb' ), $interval );
 		}
 		/* translators: %s: URL */
-		$lines[] = sprintf( __( 'Settings, connection test and log: %s', 'wp-smtp-config' ), self::settings_url() );
+		$lines[] = sprintf( __( 'Settings, connection test and log: %s', 'smtp-mailer-fb' ), self::settings_url() );
 
 		return implode( "\n", $lines ) . "\n";
 	}
 
 	/** @return string */
 	private static function settings_url() {
-		return WP_SMTP_Config_Settings::is_network_mode()
-			? network_admin_url( 'settings.php?page=wp-smtp-config' )
-			: admin_url( 'options-general.php?page=wp-smtp-config' );
+		return SMTP_Mailer_FB_Settings::is_network_mode()
+			? network_admin_url( 'settings.php?page=smtp-mailer-fb' )
+			: admin_url( 'options-general.php?page=smtp-mailer-fb' );
 	}
 
 	/** @return string */
@@ -244,7 +244,7 @@ final class WP_SMTP_Config_Notifier {
 
 	/** @return array{last_sent:int,suppressed:int} */
 	private static function get_state() {
-		$state = WP_SMTP_Config_Settings::is_network_mode() ? get_site_option( self::STATE_OPTION, array() ) : get_option( self::STATE_OPTION, array() );
+		$state = SMTP_Mailer_FB_Settings::is_network_mode() ? get_site_option( self::STATE_OPTION, array() ) : get_option( self::STATE_OPTION, array() );
 		$state = is_array( $state ) ? $state : array();
 		return array(
 			'last_sent'  => isset( $state['last_sent'] ) ? (int) $state['last_sent'] : 0,
@@ -254,7 +254,7 @@ final class WP_SMTP_Config_Notifier {
 
 	/** @param array $state State. */
 	private static function save_state( array $state ) {
-		if ( WP_SMTP_Config_Settings::is_network_mode() ) {
+		if ( SMTP_Mailer_FB_Settings::is_network_mode() ) {
 			update_site_option( self::STATE_OPTION, $state );
 		} elseif ( false === get_option( self::STATE_OPTION, false ) ) {
 			add_option( self::STATE_OPTION, $state, '', false );

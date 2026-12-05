@@ -3,7 +3,7 @@
  * SMTP error diagnostics: transcript capture (redacted), error classification
  * with actionable hints, and a step-by-step connection test.
  *
- * @package WP_SMTP_Config
+ * @package SMTP_Mailer_FB
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - the message content (DATA ... "."),
  * - the plain password and its base64 encodings wherever they appear.
  */
-final class WP_SMTP_Config_Transcript {
+final class SMTP_Mailer_FB_Transcript {
 
 	const MAX_LINES = 150;
 
@@ -134,7 +134,7 @@ final class WP_SMTP_Config_Transcript {
 				$line = str_replace( $secret, '********', $line );
 			}
 		}
-		$line          = WP_SMTP_Config_Settings::truncate( wp_strip_all_tags( $line ), 400 );
+		$line          = SMTP_Mailer_FB_Settings::truncate( wp_strip_all_tags( $line ), 400 );
 		$this->lines[] = sprintf( '[%5.2fs] %s', microtime( true ) - $this->start, $line );
 	}
 
@@ -149,7 +149,7 @@ final class WP_SMTP_Config_Transcript {
 	}
 }
 
-final class WP_SMTP_Config_Diagnostics {
+final class SMTP_Mailer_FB_Diagnostics {
 
 	/**
 	 * Classify a failure.
@@ -203,7 +203,7 @@ final class WP_SMTP_Config_Diagnostics {
 		if ( '' !== $connection && ( '' === $reply || preg_match( '/^Failed to connect to server:\s*\(0\)$/', $reply ) || 0 === strpos( $reply, 'Connection failed' ) ) ) {
 			$reply = $connection;
 		}
-		return WP_SMTP_Config_Settings::truncate( $reply, 400 );
+		return SMTP_Mailer_FB_Settings::truncate( $reply, 400 );
 	}
 
 	/**
@@ -307,133 +307,133 @@ final class WP_SMTP_Config_Diagnostics {
 			case 'dns':
 				return array(
 					/* translators: %s: host name */
-					sprintf( __( 'The host name %s could not be resolved (DNS).', 'wp-smtp-config' ), $host ),
-					__( 'Check the spelling of the SMTP host. If it is correct, the DNS resolver of the web server may be failing.', 'wp-smtp-config' ),
+					sprintf( __( 'The host name %s could not be resolved (DNS).', 'smtp-mailer-fb' ), $host ),
+					__( 'Check the spelling of the SMTP host. If it is correct, the DNS resolver of the web server may be failing.', 'smtp-mailer-fb' ),
 				);
 			case 'unreachable':
 				return array(
 					/* translators: %s: host name */
-					sprintf( __( 'The host %s is not reachable (network unreachable / no route to host).', 'wp-smtp-config' ), $host ),
-					__( 'Network or IPv6 problem on the web server. Try the IPv4 address of the server or ask your hosting provider.', 'wp-smtp-config' ),
+					sprintf( __( 'The host %s is not reachable (network unreachable / no route to host).', 'smtp-mailer-fb' ), $host ),
+					__( 'Network or IPv6 problem on the web server. Try the IPv4 address of the server or ask your hosting provider.', 'smtp-mailer-fb' ),
 				);
 			case 'refused':
 				return array(
 					/* translators: 1: host, 2: port */
-					sprintf( __( 'The connection to %1$s on port %2$d was refused.', 'wp-smtp-config' ), $host, $port ),
-					__( 'Nothing is listening on this port or a firewall actively rejects the connection. Check the port: usually 465 for SSL/TLS, 587 for STARTTLS.', 'wp-smtp-config' ),
+					sprintf( __( 'The connection to %1$s on port %2$d was refused.', 'smtp-mailer-fb' ), $host, $port ),
+					__( 'Nothing is listening on this port or a firewall actively rejects the connection. Check the port: usually 465 for SSL/TLS, 587 for STARTTLS.', 'smtp-mailer-fb' ),
 				);
 			case 'timeout':
 				return array(
 					/* translators: 1: host, 2: port */
-					sprintf( __( 'No connection to %1$s on port %2$d within the timeout.', 'wp-smtp-config' ), $host, $port ),
-					__( 'A firewall is probably blocking the connection. Many hosting providers block outgoing connections on ports 25, 465 or 587; ask your hosting provider. Also check host and port.', 'wp-smtp-config' ),
+					sprintf( __( 'No connection to %1$s on port %2$d within the timeout.', 'smtp-mailer-fb' ), $host, $port ),
+					__( 'A firewall is probably blocking the connection. Many hosting providers block outgoing connections on ports 25, 465 or 587; ask your hosting provider. Also check host and port.', 'smtp-mailer-fb' ),
 				);
 			case 'greeting_timeout':
 				return array(
-					__( 'The connection was established, but the server did not send an SMTP greeting.', 'wp-smtp-config' ),
-					__( 'This usually happens when STARTTLS or no encryption is selected for a port that expects implicit SSL/TLS (typically 465). Select "SSL/TLS" or use port 587.', 'wp-smtp-config' ),
+					__( 'The connection was established, but the server did not send an SMTP greeting.', 'smtp-mailer-fb' ),
+					__( 'This usually happens when STARTTLS or no encryption is selected for a port that expects implicit SSL/TLS (typically 465). Select "SSL/TLS" or use port 587.', 'smtp-mailer-fb' ),
 				);
 			case 'no_greeting':
 				return array(
-					__( 'The connection was established, but the server did not send an SMTP greeting.', 'wp-smtp-config' ),
-					__( 'The service on this port may not be an SMTP server, or it is overloaded. Check host and port.', 'wp-smtp-config' ),
+					__( 'The connection was established, but the server did not send an SMTP greeting.', 'smtp-mailer-fb' ),
+					__( 'The service on this port may not be an SMTP server, or it is overloaded. Check host and port.', 'smtp-mailer-fb' ),
 				);
 			case 'server_timeout':
 				return array(
-					__( 'The server stopped responding during the SMTP dialogue.', 'wp-smtp-config' ),
-					__( 'The server is overloaded or a firewall interrupts the connection. Try a longer timeout or try again later.', 'wp-smtp-config' ),
+					__( 'The server stopped responding during the SMTP dialogue.', 'smtp-mailer-fb' ),
+					__( 'The server is overloaded or a firewall interrupts the connection. Try a longer timeout or try again later.', 'smtp-mailer-fb' ),
 				);
 			case 'tls_mismatch':
 				return array(
-					__( 'The TLS handshake failed because the server does not speak TLS directly on this port.', 'wp-smtp-config' ),
-					__( '"SSL/TLS" (implicit) is probably selected for a port that expects STARTTLS or no encryption (typically 587 or 25). Select "STARTTLS" or use port 465.', 'wp-smtp-config' ),
+					__( 'The TLS handshake failed because the server does not speak TLS directly on this port.', 'smtp-mailer-fb' ),
+					__( '"SSL/TLS" (implicit) is probably selected for a port that expects STARTTLS or no encryption (typically 587 or 25). Select "STARTTLS" or use port 465.', 'smtp-mailer-fb' ),
 				);
 			case 'cert_expired':
 				return array(
-					__( 'The TLS certificate of the server has expired.', 'wp-smtp-config' ),
-					__( 'The operator of the mail server must renew the certificate. Until then, use another host name of the provider if available.', 'wp-smtp-config' ),
+					__( 'The TLS certificate of the server has expired.', 'smtp-mailer-fb' ),
+					__( 'The operator of the mail server must renew the certificate. Until then, use another host name of the provider if available.', 'smtp-mailer-fb' ),
 				);
 			case 'cert_name':
 				return array(
 					/* translators: %s: host name */
-					sprintf( __( 'The TLS certificate of the server is not valid for the host name %s.', 'wp-smtp-config' ), $host ),
-					__( 'Use the host name the certificate was issued for (the connection test shows it), usually the official mail server name of your provider instead of your own domain or an IP address.', 'wp-smtp-config' ),
+					sprintf( __( 'The TLS certificate of the server is not valid for the host name %s.', 'smtp-mailer-fb' ), $host ),
+					__( 'Use the host name the certificate was issued for (the connection test shows it), usually the official mail server name of your provider instead of your own domain or an IP address.', 'smtp-mailer-fb' ),
 				);
 			case 'cert_self_signed':
 				return array(
-					__( 'The TLS certificate of the server is self-signed or issued by an unknown certificate authority.', 'wp-smtp-config' ),
-					__( 'Use the host name documented by your provider, which normally has a valid certificate. Disabling certificate verification is deliberately not supported because it would expose the password.', 'wp-smtp-config' ),
+					__( 'The TLS certificate of the server is self-signed or issued by an unknown certificate authority.', 'smtp-mailer-fb' ),
+					__( 'Use the host name documented by your provider, which normally has a valid certificate. Disabling certificate verification is deliberately not supported because it would expose the password.', 'smtp-mailer-fb' ),
 				);
 			case 'cert_generic':
 				return array(
-					__( 'The TLS certificate of the server could not be verified.', 'wp-smtp-config' ),
-					__( 'Check the host name and whether the CA certificates of the web server are up to date. The connection test shows details about the certificate.', 'wp-smtp-config' ),
+					__( 'The TLS certificate of the server could not be verified.', 'smtp-mailer-fb' ),
+					__( 'Check the host name and whether the CA certificates of the web server are up to date. The connection test shows details about the certificate.', 'smtp-mailer-fb' ),
 				);
 			case 'starttls_unsupported':
 				return array(
-					__( 'The server does not support STARTTLS on this port.', 'wp-smtp-config' ),
-					__( 'Select "SSL/TLS" with port 465 or ask your provider for the correct settings.', 'wp-smtp-config' ),
+					__( 'The server does not support STARTTLS on this port.', 'smtp-mailer-fb' ),
+					__( 'Select "SSL/TLS" with port 465 or ask your provider for the correct settings.', 'smtp-mailer-fb' ),
 				);
 			case 'tls_generic':
 				return array(
-					__( 'The encrypted connection (TLS) could not be established.', 'wp-smtp-config' ),
-					__( 'Check encryption and port. The technical details contain the OpenSSL error message.', 'wp-smtp-config' ),
+					__( 'The encrypted connection (TLS) could not be established.', 'smtp-mailer-fb' ),
+					__( 'Check encryption and port. The technical details contain the OpenSSL error message.', 'smtp-mailer-fb' ),
 				);
 			case 'auth_app_password':
 				return array(
-					__( 'The server requires an app-specific password.', 'wp-smtp-config' ),
-					__( 'Create an app password in your mail account (needed with two-factor authentication) and enter it here.', 'wp-smtp-config' ),
+					__( 'The server requires an app-specific password.', 'smtp-mailer-fb' ),
+					__( 'Create an app password in your mail account (needed with two-factor authentication) and enter it here.', 'smtp-mailer-fb' ),
 				);
 			case 'auth_encryption_required':
 				return array(
-					__( 'The server only allows login over an encrypted connection.', 'wp-smtp-config' ),
-					__( 'Select "STARTTLS" (port 587) or "SSL/TLS" (port 465).', 'wp-smtp-config' ),
+					__( 'The server only allows login over an encrypted connection.', 'smtp-mailer-fb' ),
+					__( 'Select "STARTTLS" (port 587) or "SSL/TLS" (port 465).', 'smtp-mailer-fb' ),
 				);
 			case 'auth_no_methods':
 				return array(
-					__( 'The server offers no supported login method.', 'wp-smtp-config' ),
-					__( 'Many servers only offer login after encryption has been established. Select "STARTTLS" or "SSL/TLS".', 'wp-smtp-config' ),
+					__( 'The server offers no supported login method.', 'smtp-mailer-fb' ),
+					__( 'Many servers only offer login after encryption has been established. Select "STARTTLS" or "SSL/TLS".', 'smtp-mailer-fb' ),
 				);
 			case 'auth_failed':
 				return array(
-					__( 'Login failed: the server rejected the username or password.', 'wp-smtp-config' ),
-					__( 'Check the username (often the full email address) and the password. With two-factor authentication (e.g. Google, Microsoft 365) an app password is usually required; with Microsoft 365, SMTP AUTH must also be enabled for the mailbox.', 'wp-smtp-config' ),
+					__( 'Login failed: the server rejected the username or password.', 'smtp-mailer-fb' ),
+					__( 'Check the username (often the full email address) and the password. With two-factor authentication (e.g. Google, Microsoft 365) an app password is usually required; with Microsoft 365, SMTP AUTH must also be enabled for the mailbox.', 'smtp-mailer-fb' ),
 				);
 			case 'relay_denied':
 				return array(
-					__( 'The server refuses to accept the email (relaying denied or login required).', 'wp-smtp-config' ),
-					__( 'Enter username and password for this account, or check that the account is allowed to send emails.', 'wp-smtp-config' ),
+					__( 'The server refuses to accept the email (relaying denied or login required).', 'smtp-mailer-fb' ),
+					__( 'Enter username and password for this account, or check that the account is allowed to send emails.', 'smtp-mailer-fb' ),
 				);
 			case 'rate_limited':
 				return array(
-					__( 'The server temporarily refuses emails (sending limit or temporary error).', 'wp-smtp-config' ),
-					__( 'A sending limit may have been reached or the server has a temporary problem. Try again later or check the limits of your mail plan.', 'wp-smtp-config' ),
+					__( 'The server temporarily refuses emails (sending limit or temporary error).', 'smtp-mailer-fb' ),
+					__( 'A sending limit may have been reached or the server has a temporary problem. Try again later or check the limits of your mail plan.', 'smtp-mailer-fb' ),
 				);
 			case 'sender_rejected':
 				return array(
-					__( 'The server rejected the sender address.', 'wp-smtp-config' ),
-					__( 'Most SMTP servers only accept the address of the account (or its aliases) as sender. Adjust the From address of this account.', 'wp-smtp-config' ),
+					__( 'The server rejected the sender address.', 'smtp-mailer-fb' ),
+					__( 'Most SMTP servers only accept the address of the account (or its aliases) as sender. Adjust the From address of this account.', 'smtp-mailer-fb' ),
 				);
 			case 'recipient_rejected':
 				return array(
-					__( 'The server rejected the recipient address.', 'wp-smtp-config' ),
-					__( 'Check the recipient address. Some servers only deliver to their own mailboxes without login.', 'wp-smtp-config' ),
+					__( 'The server rejected the recipient address.', 'smtp-mailer-fb' ),
+					__( 'Check the recipient address. Some servers only deliver to their own mailboxes without login.', 'smtp-mailer-fb' ),
 				);
 			case 'data_rejected':
 				return array(
-					__( 'The server rejected the message.', 'wp-smtp-config' ),
-					__( 'Possible causes: spam filter, message too large or sending limit exceeded. See the server response.', 'wp-smtp-config' ),
+					__( 'The server rejected the message.', 'smtp-mailer-fb' ),
+					__( 'Possible causes: spam filter, message too large or sending limit exceeded. See the server response.', 'smtp-mailer-fb' ),
 				);
 			case 'connect_generic':
-				/* translators: 1: host, 2: port */
 				return array(
-					sprintf( __( 'Could not connect to %1$s on port %2$d.', 'wp-smtp-config' ), $host, $port ),
-					__( 'Check host, port and encryption. Run the connection test for a step-by-step analysis.', 'wp-smtp-config' ),
+					/* translators: 1: host, 2: port */
+					sprintf( __( 'Could not connect to %1$s on port %2$d.', 'smtp-mailer-fb' ), $host, $port ),
+					__( 'Check host, port and encryption. Run the connection test for a step-by-step analysis.', 'smtp-mailer-fb' ),
 				);
 			default:
 				return array(
-					__( 'Sending failed.', 'wp-smtp-config' ),
-					__( 'See the server response and the technical details. The connection test can help to narrow down the problem.', 'wp-smtp-config' ),
+					__( 'Sending failed.', 'smtp-mailer-fb' ),
+					__( 'See the server response and the technical details. The connection test can help to narrow down the problem.', 'smtp-mailer-fb' ),
 				);
 		}
 	}
@@ -456,7 +456,7 @@ final class WP_SMTP_Config_Diagnostics {
 		$host       = trim( $account['host'], '[]' );
 		$port       = (int) $account['port'];
 		$enc        = $account['encryption'];
-		$transcript = new WP_SMTP_Config_Transcript( $account['username'], $account['password'] );
+		$transcript = new SMTP_Mailer_FB_Transcript( $account['username'], $account['password'] );
 		$result     = array(
 			'ok'         => false,
 			'steps'      => array(),
@@ -465,14 +465,14 @@ final class WP_SMTP_Config_Diagnostics {
 		);
 
 		if ( ! empty( $account['password_error'] ) ) {
-			$steps[] = self::step( 'fail', __( 'Password', 'wp-smtp-config' ), __( 'The stored password could not be decrypted. Please enter it again.', 'wp-smtp-config' ) );
+			$steps[] = self::step( 'fail', __( 'Password', 'smtp-mailer-fb' ), __( 'The stored password could not be decrypted. Please enter it again.', 'smtp-mailer-fb' ) );
 			$result['steps'] = $steps;
 			return $result;
 		}
 
 		// 1. DNS.
 		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
-			$steps[] = self::step( 'info', __( 'DNS', 'wp-smtp-config' ), __( 'IP address, no DNS lookup needed.', 'wp-smtp-config' ) );
+			$steps[] = self::step( 'info', __( 'DNS', 'smtp-mailer-fb' ), __( 'IP address, no DNS lookup needed.', 'smtp-mailer-fb' ) );
 		} else {
 			$t0   = microtime( true );
 			$ipv4 = gethostbynamel( $host );
@@ -488,16 +488,16 @@ final class WP_SMTP_Config_Diagnostics {
 			}
 			$ips = array_values( array_filter( array_merge( $ipv4, $ipv6 ) ) );
 			if ( empty( $ips ) ) {
-				$steps[]             = self::step( 'fail', __( 'DNS', 'wp-smtp-config' ), sprintf( /* translators: %s: host */ __( '%s could not be resolved.', 'wp-smtp-config' ), $host ) );
+				$steps[]             = self::step( 'fail', __( 'DNS', 'smtp-mailer-fb' ), sprintf( /* translators: %s: host */ __( '%s could not be resolved.', 'smtp-mailer-fb' ), $host ) );
 				$result['steps']     = $steps;
 				$result['diagnosis'] = self::analyze( 'php_network_getaddresses: getaddrinfo failed', '', $account );
 				return $result;
 			}
-			$steps[] = self::step( 'ok', __( 'DNS', 'wp-smtp-config' ), sprintf( /* translators: 1: host, 2: IP list, 3: milliseconds */ __( '%1$s resolves to %2$s (%3$d ms).', 'wp-smtp-config' ), $host, implode( ', ', array_slice( $ips, 0, 6 ) ), (int) round( ( microtime( true ) - $t0 ) * 1000 ) ) );
+			$steps[] = self::step( 'ok', __( 'DNS', 'smtp-mailer-fb' ), sprintf( /* translators: 1: host, 2: IP list, 3: milliseconds */ __( '%1$s resolves to %2$s (%3$d ms).', 'smtp-mailer-fb' ), $host, implode( ', ', array_slice( $ips, 0, 6 ) ), (int) round( ( microtime( true ) - $t0 ) * 1000 ) ) );
 		}
 
 		// 2. Connect (+ implicit TLS) and greeting.
-		$smtp              = new WP_SMTP_Config_SMTP_Probe();
+		$smtp              = new SMTP_Mailer_FB_SMTP_Probe();
 		$smtp->do_debug    = PHPMailer\PHPMailer\SMTP::DEBUG_CONNECTION;
 		$smtp->Debugoutput = array( $transcript, 'capture' );
 		$smtp->Timeout     = (int) $account['timeout'];
@@ -515,17 +515,17 @@ final class WP_SMTP_Config_Diagnostics {
 		$ms                = (int) round( ( microtime( true ) - $t0 ) * 1000 );
 
 		if ( ! $connected ) {
-			$label = 'ssl' === $enc ? __( 'Connection and TLS handshake', 'wp-smtp-config' ) : __( 'Connection', 'wp-smtp-config' );
+			$label = 'ssl' === $enc ? __( 'Connection and TLS handshake', 'smtp-mailer-fb' ) : __( 'Connection', 'smtp-mailer-fb' );
 			$steps[] = self::step( 'fail', $label, self::server_reply( $transcript->text() ) );
 			return self::finish_failed( $result, $steps, $transcript, $account, $smtp );
 		}
 		$steps[] = self::step(
 			'ok',
-			'ssl' === $enc ? __( 'Connection and TLS handshake', 'wp-smtp-config' ) : __( 'Connection', 'wp-smtp-config' ),
-			sprintf( /* translators: 1: host, 2: port, 3: ms */ __( 'Connected to %1$s:%2$d (%3$d ms).', 'wp-smtp-config' ), $host, $port, $ms )
+			'ssl' === $enc ? __( 'Connection and TLS handshake', 'smtp-mailer-fb' ) : __( 'Connection', 'smtp-mailer-fb' ),
+			sprintf( /* translators: 1: host, 2: port, 3: ms */ __( 'Connected to %1$s:%2$d (%3$d ms).', 'smtp-mailer-fb' ), $host, $port, $ms )
 		);
 		$greeting = $smtp->getLastReply();
-		$steps[]  = self::step( 'ok', __( 'Server greeting', 'wp-smtp-config' ), trim( $greeting ) );
+		$steps[]  = self::step( 'ok', __( 'Server greeting', 'smtp-mailer-fb' ), trim( $greeting ) );
 
 		// 3. EHLO.
 		$helo = wp_parse_url( home_url(), PHP_URL_HOST );
@@ -539,7 +539,7 @@ final class WP_SMTP_Config_Diagnostics {
 		// 4. STARTTLS.
 		if ( 'tls' === $enc ) {
 			if ( ! $smtp->getServerExt( 'STARTTLS' ) ) {
-				$steps[] = self::step( 'fail', 'STARTTLS', __( 'The server does not offer STARTTLS.', 'wp-smtp-config' ) );
+				$steps[] = self::step( 'fail', 'STARTTLS', __( 'The server does not offer STARTTLS.', 'smtp-mailer-fb' ) );
 				return self::finish_failed( $result, $steps, $transcript, $account, $smtp, 'STARTTLS command failed' );
 			}
 			if ( ! $smtp->startTLS() ) {
@@ -550,42 +550,42 @@ final class WP_SMTP_Config_Diagnostics {
 				$steps[] = self::step( 'fail', 'EHLO (TLS)', self::server_reply( $transcript->text() ) );
 				return self::finish_failed( $result, $steps, $transcript, $account, $smtp );
 			}
-			$steps[] = self::step( 'ok', 'STARTTLS', __( 'Encryption established.', 'wp-smtp-config' ) . ' ' . self::capabilities( $smtp ) );
+			$steps[] = self::step( 'ok', 'STARTTLS', __( 'Encryption established.', 'smtp-mailer-fb' ) . ' ' . self::capabilities( $smtp ) );
 		} elseif ( 'none' === $enc ) {
-			$steps[] = self::step( 'warn', __( 'Encryption', 'wp-smtp-config' ), $smtp->getServerExt( 'STARTTLS' )
-				? __( 'No encryption selected, but the server offers STARTTLS. Select "STARTTLS" so the password is not transmitted in plain text.', 'wp-smtp-config' )
-				: __( 'The connection is not encrypted.', 'wp-smtp-config' ) );
+			$steps[] = self::step( 'warn', __( 'Encryption', 'smtp-mailer-fb' ), $smtp->getServerExt( 'STARTTLS' )
+				? __( 'No encryption selected, but the server offers STARTTLS. Select "STARTTLS" so the password is not transmitted in plain text.', 'smtp-mailer-fb' )
+				: __( 'The connection is not encrypted.', 'smtp-mailer-fb' ) );
 		}
 
 		// 5. Certificate.
 		if ( 'none' !== $enc ) {
-			$cert = self::certificate_info( $smtp->wpsc_peer_certificate() );
+			$cert = self::certificate_info( $smtp->smfb_peer_certificate() );
 			if ( null !== $cert ) {
 				$status  = $cert['days_left'] < 14 ? 'warn' : 'ok';
-				$steps[] = self::step( $status, __( 'Certificate', 'wp-smtp-config' ), self::certificate_text( $cert ) );
+				$steps[] = self::step( $status, __( 'Certificate', 'smtp-mailer-fb' ), self::certificate_text( $cert ) );
 			}
 		}
 
 		// 6. AUTH.
 		if ( '' !== $account['username'] ) {
 			if ( ! $smtp->authenticate( $account['username'], $account['password'] ) ) {
-				$steps[] = self::step( 'fail', __( 'Login', 'wp-smtp-config' ), self::server_reply( $transcript->text() ) );
+				$steps[] = self::step( 'fail', __( 'Login', 'smtp-mailer-fb' ), self::server_reply( $transcript->text() ) );
 				return self::finish_failed( $result, $steps, $transcript, $account, $smtp );
 			}
-			$steps[] = self::step( 'ok', __( 'Login', 'wp-smtp-config' ), sprintf( /* translators: %s: username */ __( 'Logged in as %s.', 'wp-smtp-config' ), $account['username'] ) );
+			$steps[] = self::step( 'ok', __( 'Login', 'smtp-mailer-fb' ), sprintf( /* translators: %s: username */ __( 'Logged in as %s.', 'smtp-mailer-fb' ), $account['username'] ) );
 		} else {
-			$steps[] = self::step( 'info', __( 'Login', 'wp-smtp-config' ), __( 'No username configured, login skipped.', 'wp-smtp-config' ) );
+			$steps[] = self::step( 'info', __( 'Login', 'smtp-mailer-fb' ), __( 'No username configured, login skipped.', 'smtp-mailer-fb' ) );
 		}
 
 		// 7. Sender check without sending.
 		$from = '' !== $account['from_email'] ? $account['from_email'] : '';
 		if ( '' !== $from ) {
 			if ( ! $smtp->mail( $from ) ) {
-				$steps[] = self::step( 'fail', __( 'Sender address', 'wp-smtp-config' ), self::server_reply( $transcript->text() ) );
+				$steps[] = self::step( 'fail', __( 'Sender address', 'smtp-mailer-fb' ), self::server_reply( $transcript->text() ) );
 				return self::finish_failed( $result, $steps, $transcript, $account, $smtp );
 			}
 			$smtp->reset();
-			$steps[] = self::step( 'ok', __( 'Sender address', 'wp-smtp-config' ), sprintf( /* translators: %s: email */ __( 'The server accepts %s as sender (no email was sent).', 'wp-smtp-config' ), $from ) );
+			$steps[] = self::step( 'ok', __( 'Sender address', 'smtp-mailer-fb' ), sprintf( /* translators: %s: email */ __( 'The server accepts %s as sender (no email was sent).', 'smtp-mailer-fb' ), $from ) );
 		}
 
 		$smtp->quit();
@@ -600,9 +600,9 @@ final class WP_SMTP_Config_Diagnostics {
 	/**
 	 * @param array                      $result     Result.
 	 * @param array                      $steps      Steps.
-	 * @param WP_SMTP_Config_Transcript  $transcript Transcript.
+	 * @param SMTP_Mailer_FB_Transcript  $transcript Transcript.
 	 * @param array                      $account    Account.
-	 * @param WP_SMTP_Config_SMTP_Probe  $smtp       SMTP.
+	 * @param SMTP_Mailer_FB_SMTP_Probe  $smtp       SMTP.
 	 * @param string                     $error      Extra error text.
 	 * @return array
 	 */
@@ -625,7 +625,7 @@ final class WP_SMTP_Config_Diagnostics {
 		if ( 0 === strpos( $diagnosis['category'], 'cert_' ) ) {
 			$cert = self::certificate_info( self::fetch_unverified_certificate( $account ) );
 			if ( null !== $cert ) {
-				$steps[] = self::step( 'warn', __( 'Certificate (not trusted)', 'wp-smtp-config' ), self::certificate_text( $cert ) );
+				$steps[] = self::step( 'warn', __( 'Certificate (not trusted)', 'smtp-mailer-fb' ), self::certificate_text( $cert ) );
 				// Refine the diagnosis with what the certificate shows.
 				$marker = '';
 				if ( $cert['days_left'] < 0 ) {
@@ -675,16 +675,16 @@ final class WP_SMTP_Config_Diagnostics {
 	}
 
 	/**
-	 * @param WP_SMTP_Config_SMTP_Probe $smtp SMTP.
+	 * @param SMTP_Mailer_FB_SMTP_Probe $smtp SMTP.
 	 * @return string
 	 */
 	private static function capabilities( $smtp ) {
 		$ext   = (array) $smtp->getServerExtList();
 		$parts = array();
-		$parts[] = 'STARTTLS: ' . ( isset( $ext['STARTTLS'] ) ? __( 'yes', 'wp-smtp-config' ) : __( 'no', 'wp-smtp-config' ) );
-		$parts[] = 'AUTH: ' . ( isset( $ext['AUTH'] ) && is_array( $ext['AUTH'] ) ? implode( ' ', $ext['AUTH'] ) : __( 'not offered', 'wp-smtp-config' ) );
+		$parts[] = 'STARTTLS: ' . ( isset( $ext['STARTTLS'] ) ? __( 'yes', 'smtp-mailer-fb' ) : __( 'no', 'smtp-mailer-fb' ) );
+		$parts[] = 'AUTH: ' . ( isset( $ext['AUTH'] ) && is_array( $ext['AUTH'] ) ? implode( ' ', $ext['AUTH'] ) : __( 'not offered', 'smtp-mailer-fb' ) );
 		if ( isset( $ext['SIZE'] ) && is_string( $ext['SIZE'] ) && ctype_digit( $ext['SIZE'] ) && (int) $ext['SIZE'] > 0 ) {
-			$parts[] = sprintf( /* translators: %s: size in MB */ __( 'max. size: %s MB', 'wp-smtp-config' ), number_format_i18n( (int) $ext['SIZE'] / 1048576, 1 ) );
+			$parts[] = sprintf( /* translators: %s: size in MB */ __( 'max. size: %s MB', 'smtp-mailer-fb' ), number_format_i18n( (int) $ext['SIZE'] / 1048576, 1 ) );
 		}
 		return implode( ' · ', $parts );
 	}
@@ -737,19 +737,19 @@ final class WP_SMTP_Config_Diagnostics {
 	private static function certificate_text( array $cert ) {
 		$text = sprintf(
 			/* translators: 1: host names, 2: issuer, 3: date */
-			__( 'Issued for: %1$s · Issuer: %2$s · Valid until: %3$s', 'wp-smtp-config' ),
+			__( 'Issued for: %1$s · Issuer: %2$s · Valid until: %3$s', 'smtp-mailer-fb' ),
 			implode( ', ', $cert['names'] ),
 			'' !== $cert['issuer'] ? $cert['issuer'] : '?',
 			$cert['valid_to'] ? wp_date( get_option( 'date_format' ), $cert['valid_to'] ) : '?'
 		);
 		if ( $cert['self_signed'] ) {
-			$text .= ' · ' . __( 'self-signed', 'wp-smtp-config' );
+			$text .= ' · ' . __( 'self-signed', 'smtp-mailer-fb' );
 		}
 		if ( $cert['days_left'] < 0 ) {
-			$text .= ' · ' . __( 'EXPIRED', 'wp-smtp-config' );
+			$text .= ' · ' . __( 'EXPIRED', 'smtp-mailer-fb' );
 		} elseif ( $cert['days_left'] < 14 ) {
 			/* translators: %d: days */
-			$text .= ' · ' . sprintf( __( 'expires in %d days', 'wp-smtp-config' ), $cert['days_left'] );
+			$text .= ' · ' . sprintf( __( 'expires in %d days', 'smtp-mailer-fb' ), $cert['days_left'] );
 		}
 		return $text;
 	}
@@ -761,7 +761,7 @@ final class WP_SMTP_Config_Diagnostics {
 	 * @return mixed|null
 	 */
 	private static function fetch_unverified_certificate( array $account ) {
-		$smtp          = new WP_SMTP_Config_SMTP_Probe();
+		$smtp          = new SMTP_Mailer_FB_SMTP_Probe();
 		$smtp->Timeout = (int) $account['timeout'];
 		$smtp->Timelimit = (int) $account['timeout'];
 		$options       = array(
@@ -777,10 +777,10 @@ final class WP_SMTP_Config_Diagnostics {
 		if ( $smtp->connect( $prefix . $account['host'], (int) $account['port'], (int) $account['timeout'], $options ) ) {
 			if ( 'tls' === $account['encryption'] ) {
 				if ( $smtp->hello( 'localhost' ) && $smtp->startTLS() ) {
-					$cert = $smtp->wpsc_peer_certificate();
+					$cert = $smtp->smfb_peer_certificate();
 				}
 			} else {
-				$cert = $smtp->wpsc_peer_certificate();
+				$cert = $smtp->smfb_peer_certificate();
 			}
 			$smtp->quit();
 		}
@@ -798,7 +798,7 @@ final class WP_SMTP_Config_Diagnostics {
 		return array(
 			'status' => $status,
 			'label'  => $label,
-			'detail' => WP_SMTP_Config_Settings::truncate( wp_strip_all_tags( (string) $detail ), 500 ),
+			'detail' => SMTP_Mailer_FB_Settings::truncate( wp_strip_all_tags( (string) $detail ), 500 ),
 		);
 	}
 
@@ -809,8 +809,8 @@ final class WP_SMTP_Config_Diagnostics {
 			require_once ABSPATH . WPINC . '/PHPMailer/SMTP.php';
 			require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
 		}
-		if ( ! class_exists( 'WP_SMTP_Config_SMTP_Probe', false ) ) {
-			require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-smtp-probe.php';
+		if ( ! class_exists( 'SMTP_Mailer_FB_SMTP_Probe', false ) ) {
+			require_once SMTP_MAILER_FB_DIR . 'includes/class-smtp-mailer-fb-smtp-probe.php';
 		}
 	}
 }

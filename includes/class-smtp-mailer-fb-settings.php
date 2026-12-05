@@ -2,17 +2,17 @@
 /**
  * Storage, validation and retrieval of SMTP account settings.
  *
- * @package WP_SMTP_Config
+ * @package SMTP_Mailer_FB
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WP_SMTP_Config_Settings {
+final class SMTP_Mailer_FB_Settings {
 
-	const OPTION     = 'wp_smtp_config_settings';
-	const LOG_OPTION = 'wp_smtp_config_log';
+	const OPTION     = 'smtp_mailer_fb_settings';
+	const LOG_OPTION = 'smtp_mailer_fb_log';
 	const LOG_MAX    = 25;
 
 	const SLOT_PRIMARY  = 'primary';
@@ -34,7 +34,35 @@ final class WP_SMTP_Config_Settings {
 			return false;
 		}
 		$plugins = get_site_option( 'active_sitewide_plugins', array() );
-		return is_array( $plugins ) && isset( $plugins[ plugin_basename( WP_SMTP_CONFIG_FILE ) ] );
+		return is_array( $plugins ) && isset( $plugins[ plugin_basename( SMTP_MAILER_FB_FILE ) ] );
+	}
+
+	/**
+	 * One-time migration from the plugin's former name "WP SMTP Config"
+	 * (options wp_smtp_config_*). Runs on activation; existing new options are never overwritten.
+	 *
+	 * @param bool $network_wide Network activation.
+	 */
+	public static function migrate_from_wp_smtp_config( $network_wide = false ) {
+		$map = array(
+			'wp_smtp_config_settings'     => self::OPTION,
+			'wp_smtp_config_log'          => self::LOG_OPTION,
+			'wp_smtp_config_notify_state' => 'smtp_mailer_fb_notify_state',
+		);
+		foreach ( $map as $old => $new ) {
+			if ( is_multisite() && $network_wide ) {
+				$value = get_site_option( $old, null );
+				if ( null !== $value && null === get_site_option( $new, null ) ) {
+					update_site_option( $new, $value );
+				}
+			} else {
+				$value = get_option( $old, null );
+				if ( null !== $value && null === get_option( $new, null ) ) {
+					add_option( $new, $value, '', false );
+				}
+			}
+		}
+		self::flush_cache();
 	}
 
 	/** @return array */
@@ -199,7 +227,7 @@ final class WP_SMTP_Config_Settings {
 		$password_error = false;
 		if ( '' !== $stored['password'] ) {
 			$reencrypt = false;
-			$plain     = WP_SMTP_Config_Crypto::decrypt( $stored['password'], $slot, $reencrypt );
+			$plain     = SMTP_Mailer_FB_Crypto::decrypt( $stored['password'], $slot, $reencrypt );
 			if ( null === $plain ) {
 				$password_error = true;
 			} else {
@@ -219,13 +247,13 @@ final class WP_SMTP_Config_Settings {
 	}
 
 	/**
-	 * Upgrade a password blob to the current key (after WP_SMTP_CONFIG_KEY was added).
+	 * Upgrade a password blob to the current key (after SMTP_MAILER_FB_KEY was added).
 	 *
 	 * @param string $slot  Slot.
 	 * @param string $plain Plaintext password.
 	 */
 	private static function reencrypt_password( $slot, $plain ) {
-		$blob = WP_SMTP_Config_Crypto::encrypt( $plain, $slot );
+		$blob = SMTP_Mailer_FB_Crypto::encrypt( $plain, $slot );
 		if ( false === $blob ) {
 			return;
 		}
@@ -336,11 +364,11 @@ final class WP_SMTP_Config_Settings {
 		$out['host'] = self::sanitize_host( $host_raw );
 		if ( '' !== trim( $host_raw ) && '' === $out['host'] ) {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The SMTP host is not a valid host name or IP address.', 'wp-smtp-config' ), $label );
+			$errors[] = sprintf( __( '%s: The SMTP host is not a valid host name or IP address.', 'smtp-mailer-fb' ), $label );
 		}
 		if ( self::SLOT_FALLBACK === $slot && $out['enabled'] && '' === $out['host'] ) {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: Please enter an SMTP host or disable the fallback account.', 'wp-smtp-config' ), $label );
+			$errors[] = sprintf( __( '%s: Please enter an SMTP host or disable the fallback account.', 'smtp-mailer-fb' ), $label );
 		}
 
 		// Encryption.
@@ -356,7 +384,7 @@ final class WP_SMTP_Config_Settings {
 		} else {
 			$out['port'] = self::default_port( $out['encryption'] );
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The port must be a number between 1 and 65535.', 'wp-smtp-config' ), $label );
+			$errors[] = sprintf( __( '%s: The port must be a number between 1 and 65535.', 'smtp-mailer-fb' ), $label );
 		}
 
 		// Timeout.
@@ -367,7 +395,7 @@ final class WP_SMTP_Config_Settings {
 			$out['timeout'] = (int) $timeout_raw;
 		} else {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The timeout must be between 1 and 120 seconds.', 'wp-smtp-config' ), $label );
+			$errors[] = sprintf( __( '%s: The timeout must be between 1 and 120 seconds.', 'smtp-mailer-fb' ), $label );
 		}
 
 		// Username.
@@ -380,9 +408,9 @@ final class WP_SMTP_Config_Settings {
 			if ( '' !== $email_raw && '' === $email ) {
 				$errors[] = sprintf(
 					/* translators: 1: account label, 2: field label */
-					__( '%1$s: "%2$s" is not a valid email address.', 'wp-smtp-config' ),
+					__( '%1$s: "%2$s" is not a valid email address.', 'smtp-mailer-fb' ),
 					$label,
-					'from' === $kind ? __( 'From email', 'wp-smtp-config' ) : __( 'Reply-To email', 'wp-smtp-config' )
+					'from' === $kind ? __( 'From email', 'smtp-mailer-fb' ) : __( 'Reply-To email', 'smtp-mailer-fb' )
 				);
 			}
 			$out[ $kind . '_email' ] = $email;
@@ -397,12 +425,12 @@ final class WP_SMTP_Config_Settings {
 		} elseif ( '' !== $new_password ) {
 			if ( strlen( $new_password ) > 1024 || preg_match( '/[\x00\r\n]/', $new_password ) ) {
 				/* translators: %s: account label */
-				$errors[] = sprintf( __( '%s: The password contains invalid characters or is too long.', 'wp-smtp-config' ), $label );
+				$errors[] = sprintf( __( '%s: The password contains invalid characters or is too long.', 'smtp-mailer-fb' ), $label );
 			} else {
-				$blob = WP_SMTP_Config_Crypto::encrypt( $new_password, $slot );
+				$blob = SMTP_Mailer_FB_Crypto::encrypt( $new_password, $slot );
 				if ( false === $blob ) {
 					/* translators: %s: account label */
-					$errors[] = sprintf( __( '%s: The password could not be stored because no secure encryption key is available. Define WP_SMTP_CONFIG_KEY in wp-config.php.', 'wp-smtp-config' ), $label );
+					$errors[] = sprintf( __( '%s: The password could not be stored because no secure encryption key is available. Define SMTP_MAILER_FB_KEY in wp-config.php.', 'smtp-mailer-fb' ), $label );
 				} else {
 					$out['password'] = $blob;
 				}
@@ -499,7 +527,7 @@ final class WP_SMTP_Config_Settings {
 	 * @return string
 	 */
 	public static function slot_label( $slot ) {
-		return self::SLOT_FALLBACK === $slot ? __( 'Fallback SMTP account', 'wp-smtp-config' ) : __( 'Primary SMTP account', 'wp-smtp-config' );
+		return self::SLOT_FALLBACK === $slot ? __( 'Fallback SMTP account', 'smtp-mailer-fb' ) : __( 'Primary SMTP account', 'smtp-mailer-fb' );
 	}
 
 	/* ------------------------------------------------------------------ *

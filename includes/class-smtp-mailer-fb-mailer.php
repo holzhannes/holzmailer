@@ -4,25 +4,25 @@
  *
  * Loaded lazily, after WordPress' PHPMailer classes are available.
  *
- * @package WP_SMTP_Config
+ * @package SMTP_Mailer_FB
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use PHPMailer\PHPMailer\Exception as WP_SMTP_Config_PHPMailer_Exception;
+use PHPMailer\PHPMailer\Exception as SMTP_Mailer_FB_PHPMailer_Exception;
 
 // Extend WP_PHPMailer (WP >= 6.8, translated error messages) when available.
-if ( ! class_exists( 'WP_SMTP_Config_Mailer_Base', false ) ) {
+if ( ! class_exists( 'SMTP_Mailer_FB_Mailer_Base', false ) ) {
 	if ( class_exists( 'WP_PHPMailer', false ) ) {
-		class_alias( 'WP_PHPMailer', 'WP_SMTP_Config_Mailer_Base' );
+		class_alias( 'WP_PHPMailer', 'SMTP_Mailer_FB_Mailer_Base' );
 	} else {
-		class_alias( 'PHPMailer\\PHPMailer\\PHPMailer', 'WP_SMTP_Config_Mailer_Base' );
+		class_alias( 'PHPMailer\\PHPMailer\\PHPMailer', 'SMTP_Mailer_FB_Mailer_Base' );
 	}
 }
 
-class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
+class SMTP_Mailer_FB_Mailer extends SMTP_Mailer_FB_Mailer_Base {
 
 	/**
 	 * Send the message, trying the primary and then the fallback account.
@@ -35,10 +35,10 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 	 *   retry is made to avoid duplicate delivery.
 	 *
 	 * @return bool
-	 * @throws WP_SMTP_Config_PHPMailer_Exception When all accounts fail and exceptions are enabled.
+	 * @throws SMTP_Mailer_FB_PHPMailer_Exception When all accounts fail and exceptions are enabled.
 	 */
 	public function send() {
-		$chain = WP_SMTP_Config_Plugin::account_chain();
+		$chain = SMTP_Mailer_FB_Plugin::account_chain();
 		if ( empty( $chain ) ) {
 			return parent::send();
 		}
@@ -52,15 +52,15 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 			$slot = $account['slot'];
 
 			if ( ! empty( $account['password_error'] ) ) {
-				$msg      = __( 'The stored SMTP password could not be decrypted (encryption key changed?). Please enter the password again.', 'wp-smtp-config' );
+				$msg      = __( 'The stored SMTP password could not be decrypted (encryption key changed?). Please enter the password again.', 'smtp-mailer-fb' );
 				$report[] = array( 'slot' => $slot, 'ok' => false, 'error' => $msg, 'summary' => $msg, 'hint' => '', 'server_reply' => '', 'category' => 'password', 'transcript' => '' );
-				$last_exception = new WP_SMTP_Config_PHPMailer_Exception( $msg, self::STOP_CRITICAL );
+				$last_exception = new SMTP_Mailer_FB_PHPMailer_Exception( $msg, self::STOP_CRITICAL );
 				continue;
 			}
 
-			$transcript = new WP_SMTP_Config_Transcript( $account['username'], $account['password'] );
+			$transcript = new SMTP_Mailer_FB_Transcript( $account['username'], $account['password'] );
 			try {
-				WP_SMTP_Config_Plugin::apply_account( $this, $account, true );
+				SMTP_Mailer_FB_Plugin::apply_account( $this, $account, true );
 				$this->apply_reply_to( $caller_reply_to, $account );
 				// Capture the (redacted) SMTP dialogue for diagnostics. Level 3 = server replies + connection
 				// status; at level 4 PHPMailer would no longer hide credentials itself.
@@ -77,17 +77,17 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 					// Failover in normal operation or the automatic admin test: inform the administrators.
 					// (Forced single-account tests never reach this point with $index > 0;
 					// the connection test does not send through this class at all.)
-					WP_SMTP_Config_Plugin::set_last_notification(
-						WP_SMTP_Config_Notifier::maybe_notify( $report, WP_SMTP_Config_Plugin::is_diagnostic() )
+					SMTP_Mailer_FB_Plugin::set_last_notification(
+						SMTP_Mailer_FB_Notifier::maybe_notify( $report, SMTP_Mailer_FB_Plugin::is_diagnostic() )
 					);
 				}
 				return $result;
-			} catch ( WP_SMTP_Config_PHPMailer_Exception $e ) {
+			} catch ( SMTP_Mailer_FB_PHPMailer_Exception $e ) {
 				$this->smtpClose();
 				$this->stop_capture();
 				$this->Password = '';
 				$raw_error      = $this->clean_error( $e->getMessage(), $account );
-				$diagnosis      = WP_SMTP_Config_Diagnostics::analyze( $raw_error, $transcript->text(), $account );
+				$diagnosis      = SMTP_Mailer_FB_Diagnostics::analyze( $raw_error, $transcript->text(), $account );
 				$error          = $diagnosis['summary'] . ( '' !== $diagnosis['server_reply'] ? ' [' . $diagnosis['server_reply'] . ']' : ' [' . $raw_error . ']' );
 				$report[]       = array(
 					'slot'         => $slot,
@@ -100,7 +100,7 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 					'category'     => $diagnosis['category'],
 					'transcript'   => $this->keep_transcript( $transcript ),
 				);
-				$last_exception = new WP_SMTP_Config_PHPMailer_Exception( $error, $e->getCode() );
+				$last_exception = new SMTP_Mailer_FB_PHPMailer_Exception( $error, $e->getCode() );
 
 				if ( ! $this->is_retryable( $e ) || $index === $count - 1 ) {
 					break;
@@ -113,21 +113,22 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 		$lines     = array();
 		$log_lines = array();
 		foreach ( $report as $r ) {
-			$lines[]     = WP_SMTP_Config_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'];
-			$log_lines[] = WP_SMTP_Config_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'] . ( ! empty( $r['hint'] ) ? ' ' . __( 'Hint:', 'wp-smtp-config' ) . ' ' . $r['hint'] : '' );
+			$lines[]     = SMTP_Mailer_FB_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'];
+			$log_lines[] = SMTP_Mailer_FB_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'] . ( ! empty( $r['hint'] ) ? ' ' . __( 'Hint:', 'smtp-mailer-fb' ) . ' ' . $r['hint'] : '' );
 		}
-		if ( ! WP_SMTP_Config_Plugin::is_forced() ) {
-			WP_SMTP_Config_Settings::log_event( 'failure', implode( ' | ', $log_lines ) );
+		if ( ! SMTP_Mailer_FB_Plugin::is_forced() ) {
+			SMTP_Mailer_FB_Settings::log_event( 'failure', implode( ' | ', $log_lines ) );
 		}
 
 		if ( count( $lines ) > 1 ) {
 			$message = implode( ' | ', $lines );
 		} else {
-			$message = $last_exception ? $last_exception->getMessage() : __( 'Unknown error.', 'wp-smtp-config' );
+			$message = $last_exception ? $last_exception->getMessage() : __( 'Unknown error.', 'smtp-mailer-fb' );
 		}
 		$this->setError( $message );
 		if ( $this->exceptions ) {
-			throw new WP_SMTP_Config_PHPMailer_Exception( $message, $last_exception ? $last_exception->getCode() : self::STOP_CRITICAL );
+			$code = $last_exception ? (int) $last_exception->getCode() : (int) self::STOP_CRITICAL;
+			throw new SMTP_Mailer_FB_PHPMailer_Exception( esc_html( $message ), (int) $code );
 		}
 		return false;
 	}
@@ -136,19 +137,19 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 	 * One send attempt with the currently applied account; always throws on error.
 	 *
 	 * @return bool
-	 * @throws WP_SMTP_Config_PHPMailer_Exception On error.
+	 * @throws SMTP_Mailer_FB_PHPMailer_Exception On error.
 	 */
 	private function send_once() {
 		$this->mailHeader = '';
 		try {
 			if ( ! $this->preSend() ) {
-				throw new WP_SMTP_Config_PHPMailer_Exception( $this->ErrorInfo, self::STOP_CRITICAL );
+				throw new SMTP_Mailer_FB_PHPMailer_Exception( $this->ErrorInfo, self::STOP_CRITICAL );
 			}
 			if ( ! $this->postSend() ) {
-				throw new WP_SMTP_Config_PHPMailer_Exception( $this->ErrorInfo, self::STOP_CRITICAL );
+				throw new SMTP_Mailer_FB_PHPMailer_Exception( $this->ErrorInfo, self::STOP_CRITICAL );
 			}
 			return true;
-		} catch ( WP_SMTP_Config_PHPMailer_Exception $e ) {
+		} catch ( SMTP_Mailer_FB_PHPMailer_Exception $e ) {
 			$this->mailHeader = '';
 			throw $e;
 		}
@@ -163,11 +164,11 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 	/**
 	 * Transcripts are only kept in the report while the admin test function runs.
 	 *
-	 * @param WP_SMTP_Config_Transcript $transcript Transcript.
+	 * @param SMTP_Mailer_FB_Transcript $transcript Transcript.
 	 * @return string
 	 */
 	private function keep_transcript( $transcript ) {
-		return WP_SMTP_Config_Plugin::is_diagnostic() ? $transcript->text() : '';
+		return SMTP_Mailer_FB_Plugin::is_diagnostic() ? $transcript->text() : '';
 	}
 
 	/**
@@ -190,7 +191,7 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 	/**
 	 * Decide whether the error justifies trying the next account.
 	 *
-	 * @param WP_SMTP_Config_PHPMailer_Exception $e Exception.
+	 * @param SMTP_Mailer_FB_PHPMailer_Exception $e Exception.
 	 * @return bool
 	 */
 	private function is_retryable( $e ) {
@@ -218,7 +219,7 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 		if ( '' !== $account['password'] && strlen( $account['password'] ) >= 4 ) {
 			$message = str_replace( $account['password'], '********', $message );
 		}
-		return WP_SMTP_Config_Settings::truncate( wp_strip_all_tags( $message ), 500 );
+		return SMTP_Mailer_FB_Settings::truncate( wp_strip_all_tags( $message ), 500 );
 	}
 
 	/**
@@ -228,7 +229,7 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 	 */
 	private function finish( array $report ) {
 		$this->Password = '';
-		WP_SMTP_Config_Plugin::set_last_report( $report );
+		SMTP_Mailer_FB_Plugin::set_last_report( $report );
 	}
 
 	/**
@@ -237,12 +238,12 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 	private function log_failover( array $report ) {
 		$primary_error = isset( $report[0]['error'] ) ? $report[0]['error'] : '';
 		if ( ! empty( $report[0]['hint'] ) ) {
-			$primary_error .= ' ' . __( 'Hint:', 'wp-smtp-config' ) . ' ' . $report[0]['hint'];
+			$primary_error .= ' ' . __( 'Hint:', 'smtp-mailer-fb' ) . ' ' . $report[0]['hint'];
 		}
-		WP_SMTP_Config_Settings::log_event(
+		SMTP_Mailer_FB_Settings::log_event(
 			'failover',
 			/* translators: %s: error message of the primary account */
-			sprintf( __( 'Primary account failed, email sent via fallback account. Error: %s', 'wp-smtp-config' ), $primary_error )
+			sprintf( __( 'Primary account failed, email sent via fallback account. Error: %s', 'smtp-mailer-fb' ), $primary_error )
 		);
 
 		/**
@@ -250,6 +251,6 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 		 *
 		 * @param array $report Per-account results (slot, ok, error). Contains no secrets.
 		 */
-		do_action( 'wp_smtp_config_failover', $report );
+		do_action( 'smtp_mailer_fb_failover', $report );
 	}
 }

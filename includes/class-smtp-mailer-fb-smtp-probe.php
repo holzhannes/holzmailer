@@ -2,21 +2,21 @@
 /**
  * SMTP client used by the connection test; exposes the peer certificate.
  *
- * @package WP_SMTP_Config
+ * @package SMTP_Mailer_FB
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class WP_SMTP_Config_SMTP_Probe extends PHPMailer\PHPMailer\SMTP {
+class SMTP_Mailer_FB_SMTP_Probe extends PHPMailer\PHPMailer\SMTP {
 
 	/**
 	 * Peer certificate of the current TLS connection (requires capture_peer_cert).
 	 *
 	 * @return mixed|null OpenSSLCertificate/resource or null.
 	 */
-	public function wpsc_peer_certificate() {
+	public function smfb_peer_certificate() {
 		if ( ! is_resource( $this->smtp_conn ) ) {
 			return null;
 		}
