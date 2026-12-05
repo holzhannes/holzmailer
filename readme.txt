@@ -4,7 +4,7 @@ Tags: email, smtp, phpmailer, failover, multisite
 Requires at least: 5.5
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,11 @@ Send WordPress email via SMTP with a primary and an automatic fallback account, 
   and a concrete hint what to check. Test results include the redacted SMTP log.
 * Connection test without sending an email: DNS, connection, TLS, certificate details, EHLO
   capabilities, login and sender address check (MAIL FROM + RSET), step by step.
-* Log of failovers, failed deliveries and configuration changes (never contains passwords).
+* Admin notification on failover: all administrators (super admins on multisite) receive an
+  email through the fallback account with the error details of the primary account. Throttled
+  (default: at most once per hour, suppressed failovers are counted). Never sent by the connection
+  test. Recipients can be changed with the filter `wp_smtp_config_notification_recipients`.
+* Log of failovers, notifications, failed deliveries and configuration changes (never contains passwords).
   Developers can hook into `wp_smtp_config_failover` for alerting.
 
 = Password security =
@@ -54,6 +58,13 @@ saved in the admin. The settings page offers a one-click import; remove the cons
 4. Go to Settings -> SMTP, enter the accounts and send test emails for both accounts.
 
 == Changelog ==
+
+= 2.2.0 =
+* New: email notification to all administrators when the fallback account is used, sent through the
+  fallback account, with cause, server response and hint of the primary account's failure.
+* New: settings for the notification (on/off, maximum frequency); throttled failovers are counted
+  and reported in the next notification. The automatic test email bypasses the throttle so the
+  notification can be tested; the connection test never sends it.
 
 = 2.1.0 =
 * New: detailed error diagnostics with cause, server response and hint (also in the log).

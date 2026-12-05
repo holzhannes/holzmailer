@@ -33,6 +33,13 @@ final class WP_SMTP_Config_Plugin {
 	 */
 	private static $diagnostic = false;
 
+	/**
+	 * Result of the most recent admin notification attempt (null = none attempted).
+	 *
+	 * @var array|null
+	 */
+	private static $last_notification = null;
+
 	/** Register hooks. */
 	public static function init() {
 		add_action( 'init', array( __CLASS__, 'load_textdomain' ) );
@@ -76,6 +83,7 @@ final class WP_SMTP_Config_Plugin {
 		}
 		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-diagnostics.php';
 		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-mailer.php';
+		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-notifier.php';
 
 		if ( $phpmailer instanceof WP_SMTP_Config_Mailer ) {
 			return $atts;
@@ -239,6 +247,16 @@ final class WP_SMTP_Config_Plugin {
 	/** @return array */
 	public static function get_last_report() {
 		return self::$last_report;
+	}
+
+	/** @param array|null $result Notification result. */
+	public static function set_last_notification( $result ) {
+		self::$last_notification = is_array( $result ) ? $result : null;
+	}
+
+	/** @return array|null */
+	public static function get_last_notification() {
+		return self::$last_notification;
 	}
 
 	/** @param bool $on Enable diagnostic mode (keeps transcripts). */

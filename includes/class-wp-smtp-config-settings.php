@@ -74,7 +74,10 @@ final class WP_SMTP_Config_Settings {
 			$value = array();
 		}
 		$accounts = isset( $value['accounts'] ) && is_array( $value['accounts'] ) ? $value['accounts'] : array();
-		$out      = array( 'accounts' => array() );
+		$out      = array(
+			'accounts' => array(),
+			'notify'   => self::sanitize_notify( isset( $value['notify'] ) && is_array( $value['notify'] ) ? $value['notify'] : self::notify_defaults() ),
+		);
 		foreach ( self::slots() as $slot ) {
 			$stored                   = isset( $accounts[ $slot ] ) && is_array( $accounts[ $slot ] ) ? $accounts[ $slot ] : array();
 			$out['accounts'][ $slot ] = array_merge( self::account_defaults(), array_intersect_key( $stored, self::account_defaults() ) );
@@ -98,6 +101,33 @@ final class WP_SMTP_Config_Settings {
 			update_option( self::OPTION, $settings, false );
 		}
 		self::$cache = null;
+	}
+
+	/** @return array Defaults of the fallback notification. */
+	public static function notify_defaults() {
+		return array(
+			'enabled'  => true,
+			'interval' => 60,
+		);
+	}
+
+	/**
+	 * @param array $input Raw notification settings (stored or submitted).
+	 * @return array{enabled:bool,interval:int}
+	 */
+	public static function sanitize_notify( array $input ) {
+		$interval = isset( $input['interval'] ) ? trim( (string) $input['interval'] ) : '60';
+		$interval = ( '' !== $interval && ctype_digit( $interval ) ) ? (int) $interval : 60;
+		return array(
+			'enabled'  => ! empty( $input['enabled'] ),
+			'interval' => max( 0, min( 1440, $interval ) ),
+		);
+	}
+
+	/** @return array{enabled:bool,interval:int} */
+	public static function get_notify_settings() {
+		$raw = self::get_raw();
+		return $raw['notify'];
 	}
 
 	/** @return bool True if at least the primary host is stored in the database. */
@@ -477,7 +507,7 @@ final class WP_SMTP_Config_Settings {
 	 * ------------------------------------------------------------------ */
 
 	/**
-	 * @param string $type    'failover', 'failure' or 'change'.
+	 * @param string $type    'failover', 'failure', 'change' or 'notice'.
 	 * @param string $message Message (will be truncated).
 	 */
 	public static function log_event( $type, $message ) {
@@ -486,7 +516,7 @@ final class WP_SMTP_Config_Settings {
 			$log,
 			array(
 				'time'    => time(),
-				'type'    => in_array( $type, array( 'failover', 'failure', 'change' ), true ) ? $type : 'failure',
+				'type'    => in_array( $type, array( 'failover', 'failure', 'change', 'notice' ), true ) ? $type : 'failure',
 				'message' => self::truncate( wp_strip_all_tags( (string) $message ), 1000 ),
 			)
 		);

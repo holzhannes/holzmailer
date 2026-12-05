@@ -74,6 +74,12 @@ class WP_SMTP_Config_Mailer extends WP_SMTP_Config_Mailer_Base {
 				$this->finish( $report );
 				if ( $index > 0 ) {
 					$this->log_failover( $report );
+					// Failover in normal operation or the automatic admin test: inform the administrators.
+					// (Forced single-account tests never reach this point with $index > 0;
+					// the connection test does not send through this class at all.)
+					WP_SMTP_Config_Plugin::set_last_notification(
+						WP_SMTP_Config_Notifier::maybe_notify( $report, WP_SMTP_Config_Plugin::is_diagnostic() )
+					);
 				}
 				return $result;
 			} catch ( WP_SMTP_Config_PHPMailer_Exception $e ) {

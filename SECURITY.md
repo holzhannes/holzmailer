@@ -1,4 +1,4 @@
-# Sicherheitsprüfung WP SMTP Config 2.0.0 / 2.1.0 – OWASP Top 10:2025
+# Sicherheitsprüfung WP SMTP Config 2.0.0 – 2.2.0 – OWASP Top 10:2025
 
 Stand: 04.12.2026. Grundlage: Code-Review aller Dateien plus dynamische Tests in einer echten
 WordPress-Installation (Trunk 7.3-alpha, Single-Site und Multisite) mit Test-SMTP-Servern.
@@ -63,3 +63,15 @@ wurden behoben (siehe „Behobene Befunde“). Verbleibende Restrisiken sind unt
 Restrisiko: Der Mitschnitt einer Test-Mail enthält Hostnamen, Empfänger- und Absenderadresse sowie
 Serverantworten. Er wird nur dem auslösenden Administrator angezeigt und als Transient für maximal
 120 Sekunden gespeichert. Im dauerhaften Protokoll stehen nur Zusammenfassung, Serverantwort und Hinweis.
+
+## Nachtrag 2.2.0: Admin-Benachrichtigung bei Fallback
+
+| Kategorie | Bewertung |
+|---|---|
+| **A06 Insecure Design / A10** | Versand über eine eigene Mailer-Instanz direkt über das Fallback-Konto, **nicht** über `wp_mail()`: kein Überschreiben des gerade sendenden globalen Mailers, keine Rekursion, kein erneuter Failover, keine `phpmailer_init`-Hooks (Passwort bleibt für andere Plugins unsichtbar). Fehler beim Benachrichtigen werden abgefangen und protokolliert, die eigentliche Mail gilt trotzdem als zugestellt. |
+| **A06 Missbrauch/Mail-Flut** | Drosselung (Standard 60 Minuten, 0–1440 einstellbar); unterdrückte Fälle werden gezählt. Header `Auto-Submitted: auto-generated` und `X-Auto-Response-Suppress: All` verhindern Abwesenheits-Antwortschleifen. |
+| **A01 / Datenschutz** | Empfänger sind nur Administratoren (Multisite: Super-Admins), je eine eigene Mail, sodass niemand die Adressen der anderen sieht. Die Benachrichtigung enthält Host, Port, Verschlüsselung und Fehlerdetails, aber **weder Benutzername noch Passwort, Betreff, Empfänger oder Inhalt** der auslösenden Mail. Das Passwort wird zusätzlich aus Fehlermeldungen entfernt. Erweiterbar nur per Code-Filter `wp_smtp_config_notification_recipients`; die Adressen werden validiert. |
+| **A05 Injection** | Betreff aus dem Seitennamen (PHPMailer entfernt Zeilenumbrüche in Headern), Klartext-Mail ohne HTML. Einstellungen werden typisiert gespeichert (bool, Ganzzahl 0–1440). |
+| **A09** | Jede gesendete Benachrichtigung und jeder Fehlschlag beim Benachrichtigen steht im Protokoll. |
+
+Restrisiko: Fällt auch das Fallback-Konto aus, kann keine Benachrichtigung gesendet werden; der Fehler steht dann nur im Protokoll. Für Alarmierung über andere Kanäle steht die Action `wp_smtp_config_failover` zur Verfügung.

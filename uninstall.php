@@ -9,7 +9,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 	exit;
 }
 
-$wpsc_options = array( 'wp_smtp_config_settings', 'wp_smtp_config_log' );
+$wpsc_options = array( 'wp_smtp_config_settings', 'wp_smtp_config_log', 'wp_smtp_config_notify_state' );
 
 foreach ( $wpsc_options as $wpsc_option ) {
 	delete_option( $wpsc_option );

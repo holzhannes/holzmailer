@@ -137,6 +137,12 @@ final class WP_SMTP_Config_Admin {
 			$new['accounts'][ $slot ] = WP_SMTP_Config_Settings::sanitize_account( $slot, $slot_input, $raw['accounts'][ $slot ], $errors );
 		}
 
+		$notify_input  = isset( $input['notify'] ) && is_array( $input['notify'] ) ? self::flatten_strings( $input['notify'] ) : array();
+		$new['notify'] = WP_SMTP_Config_Settings::sanitize_notify( $notify_input );
+		if ( isset( $notify_input['interval'] ) && '' !== trim( $notify_input['interval'] ) && ( ! ctype_digit( trim( $notify_input['interval'] ) ) || (int) $notify_input['interval'] > 1440 ) ) {
+			$errors[] = __( 'Notification: the interval must be between 0 and 1440 minutes.', 'wp-smtp-config' );
+		}
+
 		if ( '' === $new['accounts']['primary']['host'] && ! empty( $new['accounts']['fallback']['enabled'] ) ) {
 			$errors[] = __( 'A fallback account requires a primary account.', 'wp-smtp-config' );
 		}
@@ -160,6 +166,7 @@ final class WP_SMTP_Config_Admin {
 					}
 				}
 			}
+			$form['notify'] = $new['notify'];
 			self::set_user_transient( 'form', $form );
 			return;
 		}
@@ -259,9 +266,20 @@ final class WP_SMTP_Config_Admin {
 			);
 		}
 
+		$notification = WP_SMTP_Config_Plugin::get_last_notification();
+		WP_SMTP_Config_Plugin::set_last_notification( null );
+		$extra        = array();
+		if ( null !== $notification ) {
+			$extra[] = $notification['sent']
+				/* translators: %d: number of recipients */
+				? sprintf( _n( 'Admin notification about the fallback sent to %d recipient.', 'Admin notification about the fallback sent to %d recipients.', $notification['recipients'], 'wp-smtp-config' ), $notification['recipients'] )
+				/* translators: %s: reason */
+				: sprintf( __( 'Admin notification not sent: %s', 'wp-smtp-config' ), $notification['reason'] );
+		}
+
 		if ( $sent ) {
 			/* translators: %s: recipient */
-			self::add_notice( 'success', sprintf( __( 'The test email was sent to %s.', 'wp-smtp-config' ), $recipient ), array(), $blocks );
+			self::add_notice( 'success', sprintf( __( 'The test email was sent to %s.', 'wp-smtp-config' ), $recipient ), $extra, $blocks );
 		} else {
 			$lines = array();
 			if ( empty( $blocks ) && '' !== $captured ) {
@@ -461,6 +479,7 @@ final class WP_SMTP_Config_Admin {
 					$values = is_array( $form ) && isset( $form[ $slot ] ) ? array_merge( $raw['accounts'][ $slot ], $form[ $slot ] ) : $raw['accounts'][ $slot ];
 					self::render_account( $slot, $values, $raw['accounts'][ $slot ] );
 				}
+				self::render_notify_settings( is_array( $form ) && isset( $form['notify'] ) ? $form['notify'] : $raw['notify'] );
 				submit_button( __( 'Save Settings', 'wp-smtp-config' ) );
 				?>
 			</form>
@@ -514,6 +533,54 @@ final class WP_SMTP_Config_Admin {
 
 			<?php self::render_log(); ?>
 		</div>
+		<?php
+	}
+
+	/**
+	 * Settings of the admin notification on failover.
+	 *
+	 * @param array $notify Notification settings.
+	 */
+	private static function render_notify_settings( array $notify ) {
+		require_once WP_SMTP_CONFIG_DIR . 'includes/class-wp-smtp-config-notifier.php';
+		$recipients = WP_SMTP_Config_Notifier::recipients();
+		?>
+		<h2><?php esc_html_e( 'Notification on Fallback', 'wp-smtp-config' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'When the fallback account has to be used, an email with the error details of the primary account is sent to all administrators through the fallback account. The connection test never sends this notification.', 'wp-smtp-config' ); ?></p>
+		<table class="form-table" role="presentation">
+			<tr>
+				<th scope="row"><?php esc_html_e( 'Notify administrators', 'wp-smtp-config' ); ?></th>
+				<td>
+					<label for="wpsc_notify_enabled">
+						<input type="checkbox" name="wpsc[notify][enabled]" id="wpsc_notify_enabled" value="1" <?php checked( ! empty( $notify['enabled'] ) ); ?> />
+						<?php esc_html_e( 'Send a notification when the fallback account is used', 'wp-smtp-config' ); ?>
+					</label>
+					<p class="description">
+						<?php
+						if ( empty( $recipients ) ) {
+							esc_html_e( 'Recipients: no administrator with a valid email address found.', 'wp-smtp-config' );
+						} else {
+							/* translators: %s: list of email addresses */
+							echo esc_html( sprintf( __( 'Recipients: %s', 'wp-smtp-config' ), implode( ', ', $recipients ) ) );
+						}
+						?>
+					</p>
+				</td>
+			</tr>
+			<tr>
+				<th scope="row"><label for="wpsc_notify_interval"><?php esc_html_e( 'Maximum frequency', 'wp-smtp-config' ); ?></label></th>
+				<td>
+					<?php
+					printf(
+						/* translators: %s: number input */
+						esc_html__( 'At most once every %s minutes', 'wp-smtp-config' ),
+						'<input type="number" class="small-text" name="wpsc[notify][interval]" id="wpsc_notify_interval" value="' . esc_attr( (string) $notify['interval'] ) . '" min="0" max="1440" step="1" />'
+					);
+					?>
+					<p class="description"><?php esc_html_e( '0 = notify on every use of the fallback. Further uses within the interval are counted and reported in the next notification.', 'wp-smtp-config' ); ?></p>
+				</td>
+			</tr>
+		</table>
 		<?php
 	}
 
@@ -710,7 +777,7 @@ final class WP_SMTP_Config_Admin {
 		$log = WP_SMTP_Config_Settings::get_log();
 		?>
 		<h2><?php esc_html_e( 'Log', 'wp-smtp-config' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'Switches to the fallback account, failed deliveries and configuration changes (most recent first). Passwords are never logged.', 'wp-smtp-config' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Switches to the fallback account, admin notifications, failed deliveries and configuration changes (most recent first). Passwords are never logged.', 'wp-smtp-config' ); ?></p>
 		<?php if ( empty( $log ) ) : ?>
 			<p><?php esc_html_e( 'No entries.', 'wp-smtp-config' ); ?></p>
 		<?php else : ?>
@@ -731,6 +798,8 @@ final class WP_SMTP_Config_Admin {
 							$wpsc_type = isset( $entry['type'] ) ? $entry['type'] : '';
 							if ( 'failover' === $wpsc_type ) {
 								esc_html_e( 'Fallback used', 'wp-smtp-config' );
+							} elseif ( 'notice' === $wpsc_type ) {
+								esc_html_e( 'Notification', 'wp-smtp-config' );
 							} elseif ( 'change' === $wpsc_type ) {
 								esc_html_e( 'Configuration', 'wp-smtp-config' );
 							} else {
