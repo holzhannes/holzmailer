@@ -4,7 +4,7 @@ Tags: smtp, email, mail, fallback, wp_mail
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.5.1
+Stable tag: 2.5.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -77,6 +77,9 @@ admin; the settings page offers a one-click import.
 4. Go to Settings -> WoodMailer, enter the accounts, send test emails and run the connection test for both accounts.
 
 == Changelog ==
+
+= 2.5.2 =
+* Translation files are no longer shipped in the plugin package; translations are provided by translate.wordpress.org.
 
 = 2.5.1 =
 * Readme: complete feature list.
