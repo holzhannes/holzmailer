@@ -4,7 +4,7 @@ Tags: smtp, email, mail, fallback, wp_mail
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.5.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,8 +32,14 @@ WoodMailer is not affiliated with or endorsed by the authors of WP SMTP Config.
 
 = Features =
 
-* Primary and fallback SMTP account
-* Settings page in the WordPress admin
+* Primary and fallback SMTP account – the fallback takes over automatically within the same send attempt
+* Settings page in the WordPress admin (network admin on multisite)
+* Passwords stored encrypted (libsodium) and never shown again in the admin
+* Test email and connection test (DNS, TLS, certificate, login, sender address) without sending mail
+* Clear error messages with the server response and a hint what to check
+* Email notification to administrators when the fallback is used (throttled)
+* Small log of fallback uses, failed deliveries and configuration changes
+* One-click import of existing WP SMTP Config settings from wp-config.php
 * No external services, no tracking, no upsells
 
 = Password security =
@@ -71,6 +77,9 @@ admin; the settings page offers a one-click import.
 4. Go to Settings -> WoodMailer, enter the accounts, send test emails and run the connection test for both accounts.
 
 == Changelog ==
+
+= 2.5.1 =
+* Readme: complete feature list.
 
 = 2.5.0 =
 * Renamed to "WoodMailer – SMTP with Fallback" (slug and text domain `woodmailer`); prefixes are now

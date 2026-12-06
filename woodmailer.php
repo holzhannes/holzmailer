@@ -3,7 +3,7 @@
  * Plugin Name:       WoodMailer – SMTP with Fallback
  * Plugin URI:        https://github.com/holzhannes/woodmailer
  * Description:       Lightweight SMTP mailer with a fallback server.
- * Version:           2.5.0
+ * Version:           2.5.1
  * Requires at least: 5.5
  * Requires PHP:      7.4
  * Author:            holzhannes
@@ -23,7 +23,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'WOODMAILER_VERSION', '2.5.0' );
+define( 'WOODMAILER_VERSION', '2.5.1' );
 define( 'WOODMAILER_FILE', __FILE__ );
 define( 'WOODMAILER_DIR', plugin_dir_path( __FILE__ ) );
 
