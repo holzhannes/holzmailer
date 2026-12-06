@@ -14,11 +14,11 @@ jobs:
 
       - name: Build plugin folder (respecting .distignore)
         run: |
-          mkdir -p build/woodmailer
-          rsync -a --exclude-from=.distignore ./ build/woodmailer/
+          mkdir -p build/holzmailer
+          rsync -a --exclude-from=.distignore ./ build/holzmailer/
 
       - name: Run Plugin Check
         uses: wordpress/plugin-check-action@v1
         with:
-          build-dir: build/woodmailer
-          slug: woodmailer
+          build-dir: build/holzmailer
+          slug: holzmailer

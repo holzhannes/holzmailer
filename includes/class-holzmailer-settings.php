@@ -2,17 +2,17 @@
 /**
  * Storage, validation and retrieval of SMTP account settings.
  *
- * @package WoodMailer
+ * @package HolzMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WoodMailer_Settings {
+final class HolzMailer_Settings {
 
-	const OPTION     = 'woodmailer_settings';
-	const LOG_OPTION = 'woodmailer_log';
+	const OPTION     = 'holzmailer_settings';
+	const LOG_OPTION = 'holzmailer_log';
 	const LOG_MAX    = 25;
 
 	const SLOT_PRIMARY  = 'primary';
@@ -34,11 +34,11 @@ final class WoodMailer_Settings {
 			return false;
 		}
 		$plugins = get_site_option( 'active_sitewide_plugins', array() );
-		return is_array( $plugins ) && isset( $plugins[ plugin_basename( WOODMAILER_FILE ) ] );
+		return is_array( $plugins ) && isset( $plugins[ plugin_basename( HOLZMAILER_FILE ) ] );
 	}
 
 	/**
-	 * One-time migration from the plugin's former names: "SMTP Mailer with fallback" 2.4
+	 * One-time migration from the plugin's former names: "WoodMailer" 2.5 (woodmailer_*), "SMTP Mailer with fallback" 2.4
 	 * (smtp_mailer_with_fallback_*), 2.3 (smtp_mailer_fb_*) and "WP SMTP Config" (wp_smtp_config_*).
 	 * Runs on activation; existing options are never overwritten, the newer source wins.
 	 *
@@ -48,10 +48,10 @@ final class WoodMailer_Settings {
 		$targets = array(
 			'settings'     => self::OPTION,
 			'log'          => self::LOG_OPTION,
-			'notify_state' => 'woodmailer_notify_state',
+			'notify_state' => 'holzmailer_notify_state',
 		);
 		foreach ( $targets as $suffix => $new ) {
-			foreach ( array( 'smtp_mailer_with_fallback_', 'smtp_mailer_fb_', 'wp_smtp_config_' ) as $old_prefix ) {
+			foreach ( array( 'woodmailer_', 'smtp_mailer_with_fallback_', 'smtp_mailer_fb_', 'wp_smtp_config_' ) as $old_prefix ) {
 				$old = $old_prefix . $suffix;
 				if ( is_multisite() && $network_wide ) {
 					$value = get_site_option( $old, null );
@@ -231,7 +231,7 @@ final class WoodMailer_Settings {
 		$password_error = false;
 		if ( '' !== $stored['password'] ) {
 			$reencrypt = false;
-			$plain     = WoodMailer_Crypto::decrypt( $stored['password'], $slot, $reencrypt );
+			$plain     = HolzMailer_Crypto::decrypt( $stored['password'], $slot, $reencrypt );
 			if ( null === $plain ) {
 				$password_error = true;
 			} else {
@@ -251,13 +251,13 @@ final class WoodMailer_Settings {
 	}
 
 	/**
-	 * Upgrade a password blob to the current key (after WOODMAILER_KEY was added).
+	 * Upgrade a password blob to the current key (after HOLZMAILER_KEY was added).
 	 *
 	 * @param string $slot  Slot.
 	 * @param string $plain Plaintext password.
 	 */
 	private static function reencrypt_password( $slot, $plain ) {
-		$blob = WoodMailer_Crypto::encrypt( $plain, $slot );
+		$blob = HolzMailer_Crypto::encrypt( $plain, $slot );
 		if ( false === $blob ) {
 			return;
 		}
@@ -368,11 +368,11 @@ final class WoodMailer_Settings {
 		$out['host'] = self::sanitize_host( $host_raw );
 		if ( '' !== trim( $host_raw ) && '' === $out['host'] ) {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The SMTP host is not a valid host name or IP address.', 'woodmailer' ), $label );
+			$errors[] = sprintf( __( '%s: The SMTP host is not a valid host name or IP address.', 'holzmailer' ), $label );
 		}
 		if ( self::SLOT_FALLBACK === $slot && $out['enabled'] && '' === $out['host'] ) {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: Please enter an SMTP host or disable the fallback account.', 'woodmailer' ), $label );
+			$errors[] = sprintf( __( '%s: Please enter an SMTP host or disable the fallback account.', 'holzmailer' ), $label );
 		}
 
 		// Encryption.
@@ -388,7 +388,7 @@ final class WoodMailer_Settings {
 		} else {
 			$out['port'] = self::default_port( $out['encryption'] );
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The port must be a number between 1 and 65535.', 'woodmailer' ), $label );
+			$errors[] = sprintf( __( '%s: The port must be a number between 1 and 65535.', 'holzmailer' ), $label );
 		}
 
 		// Timeout.
@@ -399,7 +399,7 @@ final class WoodMailer_Settings {
 			$out['timeout'] = (int) $timeout_raw;
 		} else {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The timeout must be between 1 and 120 seconds.', 'woodmailer' ), $label );
+			$errors[] = sprintf( __( '%s: The timeout must be between 1 and 120 seconds.', 'holzmailer' ), $label );
 		}
 
 		// Username.
@@ -412,9 +412,9 @@ final class WoodMailer_Settings {
 			if ( '' !== $email_raw && '' === $email ) {
 				$errors[] = sprintf(
 					/* translators: 1: account label, 2: field label */
-					__( '%1$s: "%2$s" is not a valid email address.', 'woodmailer' ),
+					__( '%1$s: "%2$s" is not a valid email address.', 'holzmailer' ),
 					$label,
-					'from' === $kind ? __( 'From email', 'woodmailer' ) : __( 'Reply-To email', 'woodmailer' )
+					'from' === $kind ? __( 'From email', 'holzmailer' ) : __( 'Reply-To email', 'holzmailer' )
 				);
 			}
 			$out[ $kind . '_email' ] = $email;
@@ -429,12 +429,12 @@ final class WoodMailer_Settings {
 		} elseif ( '' !== $new_password ) {
 			if ( strlen( $new_password ) > 1024 || preg_match( '/[\x00\r\n]/', $new_password ) ) {
 				/* translators: %s: account label */
-				$errors[] = sprintf( __( '%s: The password contains invalid characters or is too long.', 'woodmailer' ), $label );
+				$errors[] = sprintf( __( '%s: The password contains invalid characters or is too long.', 'holzmailer' ), $label );
 			} else {
-				$blob = WoodMailer_Crypto::encrypt( $new_password, $slot );
+				$blob = HolzMailer_Crypto::encrypt( $new_password, $slot );
 				if ( false === $blob ) {
 					/* translators: %s: account label */
-					$errors[] = sprintf( __( '%s: The password could not be stored because no secure encryption key is available. Define WOODMAILER_KEY in wp-config.php.', 'woodmailer' ), $label );
+					$errors[] = sprintf( __( '%s: The password could not be stored because no secure encryption key is available. Define HOLZMAILER_KEY in wp-config.php.', 'holzmailer' ), $label );
 				} else {
 					$out['password'] = $blob;
 				}
@@ -531,7 +531,7 @@ final class WoodMailer_Settings {
 	 * @return string
 	 */
 	public static function slot_label( $slot ) {
-		return self::SLOT_FALLBACK === $slot ? __( 'Fallback SMTP account', 'woodmailer' ) : __( 'Primary SMTP account', 'woodmailer' );
+		return self::SLOT_FALLBACK === $slot ? __( 'Fallback SMTP account', 'holzmailer' ) : __( 'Primary SMTP account', 'holzmailer' );
 	}
 
 	/* ------------------------------------------------------------------ *

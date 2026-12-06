@@ -5,16 +5,16 @@
  * All state-changing requests are POST-only, protected by a capability check
  * and an action-specific nonce, and follow the Post/Redirect/Get pattern.
  *
- * @package WoodMailer
+ * @package HolzMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WoodMailer_Admin {
+final class HolzMailer_Admin {
 
-	const PAGE_SLUG       = 'woodmailer';
+	const PAGE_SLUG       = 'holzmailer';
 	const TEST_RATE_LIMIT = 5; // Test emails per user and minute.
 
 	/** @var string Hook suffix of the settings page. */
@@ -22,38 +22,38 @@ final class WoodMailer_Admin {
 
 	/** Register hooks. */
 	public static function init() {
-		if ( WoodMailer_Settings::is_network_mode() ) {
+		if ( HolzMailer_Settings::is_network_mode() ) {
 			add_action( 'network_admin_menu', array( __CLASS__, 'register_menu' ) );
-			add_filter( 'network_admin_plugin_action_links_' . plugin_basename( WOODMAILER_FILE ), array( __CLASS__, 'action_links' ) );
+			add_filter( 'network_admin_plugin_action_links_' . plugin_basename( HOLZMAILER_FILE ), array( __CLASS__, 'action_links' ) );
 		} else {
 			add_action( 'admin_menu', array( __CLASS__, 'register_menu' ) );
-			add_filter( 'plugin_action_links_' . plugin_basename( WOODMAILER_FILE ), array( __CLASS__, 'action_links' ) );
+			add_filter( 'plugin_action_links_' . plugin_basename( HOLZMAILER_FILE ), array( __CLASS__, 'action_links' ) );
 		}
 	}
 
 	/** @return string Required capability. */
 	public static function capability() {
-		$default = WoodMailer_Settings::is_network_mode() ? 'manage_network_options' : 'manage_options';
+		$default = HolzMailer_Settings::is_network_mode() ? 'manage_network_options' : 'manage_options';
 		/**
 		 * Filters the capability required to manage the SMTP settings.
 		 *
 		 * @param string $capability Capability.
 		 */
-		return (string) apply_filters( 'woodmailer_capability', $default );
+		return (string) apply_filters( 'holzmailer_capability', $default );
 	}
 
 	/** @return string URL of the settings page. */
 	public static function page_url() {
-		return WoodMailer_Settings::is_network_mode()
+		return HolzMailer_Settings::is_network_mode()
 			? network_admin_url( 'settings.php?page=' . self::PAGE_SLUG )
 			: admin_url( 'options-general.php?page=' . self::PAGE_SLUG );
 	}
 
 	/** Add the menu entry (replaces the former "SMTP Test" page). */
 	public static function register_menu() {
-		$title = __( 'WoodMailer – SMTP Settings', 'woodmailer' );
-		$menu  = __( 'WoodMailer', 'woodmailer' );
-		if ( WoodMailer_Settings::is_network_mode() ) {
+		$title = __( 'HolzMailer – SMTP Settings', 'holzmailer' );
+		$menu  = __( 'HolzMailer', 'holzmailer' );
+		if ( HolzMailer_Settings::is_network_mode() ) {
 			self::$hook = (string) add_submenu_page( 'settings.php', $title, $menu, self::capability(), self::PAGE_SLUG, array( __CLASS__, 'render_page' ) );
 		} else {
 			self::$hook = (string) add_options_page( $title, $menu, self::capability(), self::PAGE_SLUG, array( __CLASS__, 'render_page' ) );
@@ -69,7 +69,7 @@ final class WoodMailer_Admin {
 	 */
 	public static function action_links( $links ) {
 		if ( current_user_can( self::capability() ) ) {
-			array_unshift( $links, '<a href="' . esc_url( self::page_url() ) . '">' . esc_html__( 'Settings', 'woodmailer' ) . '</a>' );
+			array_unshift( $links, '<a href="' . esc_url( self::page_url() ) . '">' . esc_html__( 'Settings', 'holzmailer' ) . '</a>' );
 		}
 		return $links;
 	}
@@ -78,7 +78,7 @@ final class WoodMailer_Admin {
 	 * Request handling
 	 * ------------------------------------------------------------------ */
 
-	/** Actions of the settings page; each form carries its own nonce field "woodmailer_nonce_{action}". */
+	/** Actions of the settings page; each form carries its own nonce field "holzmailer_nonce_{action}". */
 	const ACTIONS = array( 'save', 'test', 'conntest', 'import', 'clear_log' );
 
 	/** Process POST requests before any output (PRG). */
@@ -96,10 +96,10 @@ final class WoodMailer_Admin {
 		$action  = '';
 		$present = false;
 		foreach ( self::ACTIONS as $candidate ) {
-			$field = 'woodmailer_nonce_' . $candidate;
+			$field = 'holzmailer_nonce_' . $candidate;
 			if ( isset( $_POST[ $field ] ) ) {
 				$present = true;
-				if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ $field ] ) ), 'woodmailer_' . $candidate ) ) {
+				if ( wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST[ $field ] ) ), 'holzmailer_' . $candidate ) ) {
 					$action = $candidate;
 					break;
 				}
@@ -112,7 +112,7 @@ final class WoodMailer_Admin {
 			return;
 		}
 		if ( ! current_user_can( self::capability() ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to manage these settings.', 'woodmailer' ), 403 );
+			wp_die( esc_html__( 'Sorry, you are not allowed to manage these settings.', 'holzmailer' ), 403 );
 		}
 
 		switch ( $action ) {
@@ -143,50 +143,50 @@ final class WoodMailer_Admin {
 	 * @param string $action Action.
 	 */
 	private static function verify_nonce( $action ) {
-		check_admin_referer( 'woodmailer_' . $action, 'woodmailer_nonce_' . $action );
+		check_admin_referer( 'holzmailer_' . $action, 'holzmailer_nonce_' . $action );
 	}
 
 	/** Clear the event log. */
 	private static function handle_clear_log() {
 		self::verify_nonce( 'clear_log' );
-		WoodMailer_Settings::clear_log();
+		HolzMailer_Settings::clear_log();
 		/* translators: 1: user login, 2: user ID */
-		self::audit( __( 'Log cleared by user "%1$s" (ID %2$d).', 'woodmailer' ) );
-		self::add_notice( 'success', __( 'The log has been cleared.', 'woodmailer' ) );
+		self::audit( __( 'Log cleared by user "%1$s" (ID %2$d).', 'holzmailer' ) );
+		self::add_notice( 'success', __( 'The log has been cleared.', 'holzmailer' ) );
 	}
 
 	/** Save both accounts. */
 	private static function handle_save() {
-		check_admin_referer( 'woodmailer_save', 'woodmailer_nonce_save' );
+		check_admin_referer( 'holzmailer_save', 'holzmailer_nonce_save' );
 		// Each value is validated individually in sanitize_account() / sanitize_notify().
-		$input = isset( $_POST['woodmailer'] ) && is_array( $_POST['woodmailer'] ) ? map_deep( wp_unslash( $_POST['woodmailer'] ), array( __CLASS__, 'to_string' ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated per field (host, port, email, ...) in sanitize_account(); passwords must not be altered.
-		$raw   = WoodMailer_Settings::get_raw();
+		$input = isset( $_POST['holzmailer'] ) && is_array( $_POST['holzmailer'] ) ? map_deep( wp_unslash( $_POST['holzmailer'] ), array( __CLASS__, 'to_string' ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- validated per field (host, port, email, ...) in sanitize_account(); passwords must not be altered.
+		$raw   = HolzMailer_Settings::get_raw();
 		$new   = $raw;
 
 		$errors = array();
-		foreach ( WoodMailer_Settings::slots() as $slot ) {
+		foreach ( HolzMailer_Settings::slots() as $slot ) {
 			$slot_input = isset( $input[ $slot ] ) && is_array( $input[ $slot ] ) ? self::flatten_strings( $input[ $slot ] ) : array();
-			$new['accounts'][ $slot ] = WoodMailer_Settings::sanitize_account( $slot, $slot_input, $raw['accounts'][ $slot ], $errors );
+			$new['accounts'][ $slot ] = HolzMailer_Settings::sanitize_account( $slot, $slot_input, $raw['accounts'][ $slot ], $errors );
 		}
 
 		$notify_input  = isset( $input['notify'] ) && is_array( $input['notify'] ) ? self::flatten_strings( $input['notify'] ) : array();
-		$new['notify'] = WoodMailer_Settings::sanitize_notify( $notify_input );
+		$new['notify'] = HolzMailer_Settings::sanitize_notify( $notify_input );
 		if ( isset( $notify_input['interval'] ) && '' !== trim( $notify_input['interval'] ) && ( ! ctype_digit( trim( $notify_input['interval'] ) ) || (int) $notify_input['interval'] > 1440 ) ) {
-			$errors[] = __( 'Notification: the interval must be between 0 and 1440 minutes.', 'woodmailer' );
+			$errors[] = __( 'Notification: the interval must be between 0 and 1440 minutes.', 'holzmailer' );
 		}
 
 		if ( '' === $new['accounts']['primary']['host'] && ! empty( $new['accounts']['fallback']['enabled'] ) ) {
-			$errors[] = __( 'A fallback account requires a primary account.', 'woodmailer' );
+			$errors[] = __( 'A fallback account requires a primary account.', 'holzmailer' );
 		}
 
 		if ( ! empty( $errors ) ) {
 			foreach ( $errors as $error ) {
 				self::add_notice( 'error', $error );
 			}
-			self::add_notice( 'error', __( 'The settings have not been saved. Please correct the errors.', 'woodmailer' ) );
+			self::add_notice( 'error', __( 'The settings have not been saved. Please correct the errors.', 'holzmailer' ) );
 			// Re-populate the form (never the password).
 			$form = array();
-			foreach ( WoodMailer_Settings::slots() as $slot ) {
+			foreach ( HolzMailer_Settings::slots() as $slot ) {
 				$form[ $slot ] = $new['accounts'][ $slot ];
 				unset( $form[ $slot ]['password'] );
 				if ( isset( $input[ $slot ]['host'] ) && is_string( $input[ $slot ]['host'] ) ) {
@@ -203,35 +203,35 @@ final class WoodMailer_Admin {
 			return;
 		}
 
-		WoodMailer_Settings::save_raw( $new );
+		HolzMailer_Settings::save_raw( $new );
 		/* translators: 1: user login, 2: user ID */
-		self::audit( __( 'SMTP settings changed by user "%1$s" (ID %2$d).', 'woodmailer' ) );
-		self::add_notice( 'success', __( 'Settings saved.', 'woodmailer' ) );
+		self::audit( __( 'SMTP settings changed by user "%1$s" (ID %2$d).', 'holzmailer' ) );
+		self::add_notice( 'success', __( 'Settings saved.', 'holzmailer' ) );
 
 		if ( 'none' === $new['accounts']['primary']['encryption'] && '' !== $new['accounts']['primary']['username'] ) {
-			self::add_notice( 'warning', __( 'The primary account uses no forced encryption. Credentials may be transmitted in plain text if the server does not offer STARTTLS.', 'woodmailer' ) );
+			self::add_notice( 'warning', __( 'The primary account uses no forced encryption. Credentials may be transmitted in plain text if the server does not offer STARTTLS.', 'holzmailer' ) );
 		}
 		if ( ! empty( $new['accounts']['fallback']['enabled'] ) && 'none' === $new['accounts']['fallback']['encryption'] && '' !== $new['accounts']['fallback']['username'] ) {
-			self::add_notice( 'warning', __( 'The fallback account uses no forced encryption. Credentials may be transmitted in plain text if the server does not offer STARTTLS.', 'woodmailer' ) );
+			self::add_notice( 'warning', __( 'The fallback account uses no forced encryption. Credentials may be transmitted in plain text if the server does not offer STARTTLS.', 'holzmailer' ) );
 		}
 	}
 
 	/** Send a test email. */
 	private static function handle_test() {
-		check_admin_referer( 'woodmailer_test', 'woodmailer_nonce_test' );
+		check_admin_referer( 'holzmailer_test', 'holzmailer_nonce_test' );
 		// Simple per-user rate limit.
 		$count = (int) self::get_user_transient( 'rate' );
 		if ( $count >= self::TEST_RATE_LIMIT ) {
-			self::add_notice( 'error', __( 'Too many test emails. Please wait a minute.', 'woodmailer' ) );
+			self::add_notice( 'error', __( 'Too many test emails. Please wait a minute.', 'holzmailer' ) );
 			return;
 		}
 		self::set_user_transient( 'rate', $count + 1, MINUTE_IN_SECONDS );
 
-		$recipient = isset( $_POST['woodmailer_test_recipient'] ) ? sanitize_email( wp_unslash( $_POST['woodmailer_test_recipient'] ) ) : '';
-		$mode      = isset( $_POST['woodmailer_test_account'] ) ? sanitize_key( wp_unslash( $_POST['woodmailer_test_account'] ) ) : 'auto';
+		$recipient = isset( $_POST['holzmailer_test_recipient'] ) ? sanitize_email( wp_unslash( $_POST['holzmailer_test_recipient'] ) ) : '';
+		$mode      = isset( $_POST['holzmailer_test_account'] ) ? sanitize_key( wp_unslash( $_POST['holzmailer_test_account'] ) ) : 'auto';
 
 		if ( '' === $recipient || ! is_email( $recipient ) ) {
-			self::add_notice( 'error', __( 'Please enter a valid recipient email address.', 'woodmailer' ) );
+			self::add_notice( 'error', __( 'Please enter a valid recipient email address.', 'holzmailer' ) );
 			return;
 		}
 		if ( ! in_array( $mode, array( 'auto', 'primary', 'fallback' ), true ) ) {
@@ -239,16 +239,16 @@ final class WoodMailer_Admin {
 		}
 
 		$slot = 'auto' === $mode ? null : $mode;
-		if ( null !== $slot && null === WoodMailer_Settings::get_account( $slot ) ) {
+		if ( null !== $slot && null === HolzMailer_Settings::get_account( $slot ) ) {
 			self::add_notice( 'error', sprintf(
 				/* translators: %s: account label */
-				__( '%s is not configured or not enabled.', 'woodmailer' ),
-				WoodMailer_Settings::slot_label( $slot )
+				__( '%s is not configured or not enabled.', 'holzmailer' ),
+				HolzMailer_Settings::slot_label( $slot )
 			) );
 			return;
 		}
-		if ( null === $slot && null === WoodMailer_Settings::get_account( 'primary' ) ) {
-			self::add_notice( 'error', __( 'No SMTP account is configured. WordPress would use the PHP mail() function.', 'woodmailer' ) );
+		if ( null === $slot && null === HolzMailer_Settings::get_account( 'primary' ) ) {
+			self::add_notice( 'error', __( 'No SMTP account is configured. WordPress would use the PHP mail() function.', 'holzmailer' ) );
 			return;
 		}
 
@@ -259,36 +259,36 @@ final class WoodMailer_Admin {
 			}
 		};
 
-		WoodMailer_Plugin::force_slot( $slot );
-		WoodMailer_Plugin::set_diagnostic( true );
-		WoodMailer_Plugin::set_last_report( array() );
+		HolzMailer_Plugin::force_slot( $slot );
+		HolzMailer_Plugin::set_diagnostic( true );
+		HolzMailer_Plugin::set_last_report( array() );
 		add_action( 'wp_mail_failed', $on_fail );
 		try {
 			$labels = array(
-				'auto'     => __( 'Automatic (primary, fallback on error)', 'woodmailer' ),
-				'primary'  => __( 'Primary SMTP account only', 'woodmailer' ),
-				'fallback' => __( 'Fallback SMTP account only', 'woodmailer' ),
+				'auto'     => __( 'Automatic (primary, fallback on error)', 'holzmailer' ),
+				'primary'  => __( 'Primary SMTP account only', 'holzmailer' ),
+				'fallback' => __( 'Fallback SMTP account only', 'holzmailer' ),
 			);
 			$sent = wp_mail(
 				$recipient,
 				/* translators: %s: site name */
-				sprintf( __( '[%s] SMTP test email', 'woodmailer' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
+				sprintf( __( '[%s] SMTP test email', 'holzmailer' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) ),
 				/* translators: %s: test mode */
-				sprintf( __( "If you received this email, SMTP is configured correctly on your WordPress website.\n\nTest mode: %s", 'woodmailer' ), $labels[ $mode ] )
+				sprintf( __( "If you received this email, SMTP is configured correctly on your WordPress website.\n\nTest mode: %s", 'holzmailer' ), $labels[ $mode ] )
 			);
 		} finally {
 			remove_action( 'wp_mail_failed', $on_fail );
-			WoodMailer_Plugin::force_slot( null );
-			WoodMailer_Plugin::set_diagnostic( false );
+			HolzMailer_Plugin::force_slot( null );
+			HolzMailer_Plugin::set_diagnostic( false );
 		}
 
-		$report = WoodMailer_Plugin::get_last_report();
+		$report = HolzMailer_Plugin::get_last_report();
 		$blocks = array();
 		foreach ( $report as $r ) {
 			$blocks[] = array(
-				'title'        => WoodMailer_Settings::slot_label( $r['slot'] ),
+				'title'        => HolzMailer_Settings::slot_label( $r['slot'] ),
 				'ok'           => ! empty( $r['ok'] ),
-				'summary'      => ! empty( $r['ok'] ) ? __( 'sent successfully', 'woodmailer' ) : ( isset( $r['summary'] ) ? $r['summary'] : $r['error'] ),
+				'summary'      => ! empty( $r['ok'] ) ? __( 'sent successfully', 'holzmailer' ) : ( isset( $r['summary'] ) ? $r['summary'] : $r['error'] ),
 				'hint'         => isset( $r['hint'] ) ? $r['hint'] : '',
 				'server_reply' => isset( $r['server_reply'] ) ? $r['server_reply'] : '',
 				'raw_error'    => isset( $r['raw_error'] ) ? $r['raw_error'] : '',
@@ -297,62 +297,62 @@ final class WoodMailer_Admin {
 			);
 		}
 
-		$notification = WoodMailer_Plugin::get_last_notification();
-		WoodMailer_Plugin::set_last_notification( null );
+		$notification = HolzMailer_Plugin::get_last_notification();
+		HolzMailer_Plugin::set_last_notification( null );
 		$extra        = array();
 		if ( null !== $notification ) {
 			$extra[] = $notification['sent']
 				/* translators: %d: number of recipients */
-				? sprintf( _n( 'Admin notification about the fallback sent to %d recipient.', 'Admin notification about the fallback sent to %d recipients.', $notification['recipients'], 'woodmailer' ), $notification['recipients'] )
+				? sprintf( _n( 'Admin notification about the fallback sent to %d recipient.', 'Admin notification about the fallback sent to %d recipients.', $notification['recipients'], 'holzmailer' ), $notification['recipients'] )
 				/* translators: %s: reason */
-				: sprintf( __( 'Admin notification not sent: %s', 'woodmailer' ), $notification['reason'] );
+				: sprintf( __( 'Admin notification not sent: %s', 'holzmailer' ), $notification['reason'] );
 		}
 
 		if ( $sent ) {
 			/* translators: %s: recipient */
-			self::add_notice( 'success', sprintf( __( 'The test email was sent to %s.', 'woodmailer' ), $recipient ), $extra, $blocks );
+			self::add_notice( 'success', sprintf( __( 'The test email was sent to %s.', 'holzmailer' ), $recipient ), $extra, $blocks );
 		} else {
 			$lines = array();
 			if ( empty( $blocks ) && '' !== $captured ) {
 				// The exception message is HTML-escaped (see the mailer); it is escaped again on output.
-				$lines[] = WoodMailer_Settings::truncate( wp_strip_all_tags( wp_specialchars_decode( $captured, ENT_QUOTES ) ), 500 );
+				$lines[] = HolzMailer_Settings::truncate( wp_strip_all_tags( wp_specialchars_decode( $captured, ENT_QUOTES ) ), 500 );
 			}
-			self::add_notice( 'error', __( 'The test email could not be sent.', 'woodmailer' ), $lines, $blocks );
+			self::add_notice( 'error', __( 'The test email could not be sent.', 'holzmailer' ), $lines, $blocks );
 		}
 	}
 
 	/** Step-by-step connection test without sending an email. */
 	private static function handle_connection_test() {
-		check_admin_referer( 'woodmailer_conntest', 'woodmailer_nonce_conntest' );
+		check_admin_referer( 'holzmailer_conntest', 'holzmailer_nonce_conntest' );
 		$count = (int) self::get_user_transient( 'rate' );
 		if ( $count >= self::TEST_RATE_LIMIT ) {
-			self::add_notice( 'error', __( 'Too many tests. Please wait a minute.', 'woodmailer' ) );
+			self::add_notice( 'error', __( 'Too many tests. Please wait a minute.', 'holzmailer' ) );
 			return;
 		}
 		self::set_user_transient( 'rate', $count + 1, MINUTE_IN_SECONDS );
 
-		$slot = isset( $_POST['woodmailer_conntest_account'] ) ? sanitize_key( wp_unslash( $_POST['woodmailer_conntest_account'] ) ) : 'primary';
-		if ( ! in_array( $slot, WoodMailer_Settings::slots(), true ) ) {
+		$slot = isset( $_POST['holzmailer_conntest_account'] ) ? sanitize_key( wp_unslash( $_POST['holzmailer_conntest_account'] ) ) : 'primary';
+		if ( ! in_array( $slot, HolzMailer_Settings::slots(), true ) ) {
 			$slot = 'primary';
 		}
-		$account = WoodMailer_Settings::get_account( $slot );
+		$account = HolzMailer_Settings::get_account( $slot );
 		if ( null === $account ) {
 			self::add_notice( 'error', sprintf(
 				/* translators: %s: account label */
-				__( '%s is not configured or not enabled.', 'woodmailer' ),
-				WoodMailer_Settings::slot_label( $slot )
+				__( '%s is not configured or not enabled.', 'holzmailer' ),
+				HolzMailer_Settings::slot_label( $slot )
 			) );
 			return;
 		}
 
-		require_once WOODMAILER_DIR . 'includes/class-woodmailer-diagnostics.php';
-		$result = WoodMailer_Diagnostics::connection_test( $account );
+		require_once HOLZMAILER_DIR . 'includes/class-holzmailer-diagnostics.php';
+		$result = HolzMailer_Diagnostics::connection_test( $account );
 		$account['password'] = '';
 
 		$block = array(
-			'title'        => WoodMailer_Settings::slot_label( $slot ),
+			'title'        => HolzMailer_Settings::slot_label( $slot ),
 			'ok'           => $result['ok'],
-			'summary'      => $result['ok'] ? __( 'All checks passed. The account is ready to send.', 'woodmailer' ) : ( $result['diagnosis'] ? $result['diagnosis']['summary'] : __( 'The connection test failed.', 'woodmailer' ) ),
+			'summary'      => $result['ok'] ? __( 'All checks passed. The account is ready to send.', 'holzmailer' ) : ( $result['diagnosis'] ? $result['diagnosis']['summary'] : __( 'The connection test failed.', 'holzmailer' ) ),
 			'hint'         => ( ! $result['ok'] && $result['diagnosis'] ) ? $result['diagnosis']['hint'] : '',
 			'server_reply' => ( ! $result['ok'] && $result['diagnosis'] ) ? $result['diagnosis']['server_reply'] : '',
 			'raw_error'    => '',
@@ -361,7 +361,7 @@ final class WoodMailer_Admin {
 		);
 		self::add_notice(
 			$result['ok'] ? 'success' : 'error',
-			$result['ok'] ? __( 'Connection test successful.', 'woodmailer' ) : __( 'Connection test failed.', 'woodmailer' ),
+			$result['ok'] ? __( 'Connection test successful.', 'holzmailer' ) : __( 'Connection test failed.', 'holzmailer' ),
 			array(),
 			array( $block )
 		);
@@ -370,26 +370,26 @@ final class WoodMailer_Admin {
 	/** Import the legacy wp-config.php constants into the primary account. */
 	private static function handle_import() {
 		self::verify_nonce( 'import' );
-		$legacy = WoodMailer_Settings::legacy_account();
+		$legacy = HolzMailer_Settings::legacy_account();
 		if ( null === $legacy ) {
-			self::add_notice( 'error', __( 'No valid WP_SMTP_* constants found in wp-config.php.', 'woodmailer' ) );
+			self::add_notice( 'error', __( 'No valid WP_SMTP_* constants found in wp-config.php.', 'holzmailer' ) );
 			return;
 		}
-		$raw     = WoodMailer_Settings::get_raw();
-		$account = array_intersect_key( $legacy, WoodMailer_Settings::account_defaults() );
+		$raw     = HolzMailer_Settings::get_raw();
+		$account = array_intersect_key( $legacy, HolzMailer_Settings::account_defaults() );
 		if ( '' !== $legacy['password'] ) {
-			$blob = WoodMailer_Crypto::encrypt( $legacy['password'], 'primary' );
+			$blob = HolzMailer_Crypto::encrypt( $legacy['password'], 'primary' );
 			if ( false === $blob ) {
-				self::add_notice( 'error', __( 'The password could not be encrypted because no secure encryption key is available. Define WOODMAILER_KEY in wp-config.php.', 'woodmailer' ) );
+				self::add_notice( 'error', __( 'The password could not be encrypted because no secure encryption key is available. Define HOLZMAILER_KEY in wp-config.php.', 'holzmailer' ) );
 				return;
 			}
 			$account['password'] = $blob;
 		}
 		$raw['accounts']['primary'] = $account;
-		WoodMailer_Settings::save_raw( $raw );
+		HolzMailer_Settings::save_raw( $raw );
 		/* translators: 1: user login, 2: user ID */
-		self::audit( __( 'SMTP settings imported from wp-config.php by user "%1$s" (ID %2$d).', 'woodmailer' ) );
-		self::add_notice( 'success', __( 'The settings from wp-config.php have been imported. Please remove the WP_SMTP_* constants (especially WP_SMTP_PASSWORD) from wp-config.php now.', 'woodmailer' ) );
+		self::audit( __( 'SMTP settings imported from wp-config.php by user "%1$s" (ID %2$d).', 'holzmailer' ) );
+		self::add_notice( 'success', __( 'The settings from wp-config.php have been imported. Please remove the WP_SMTP_* constants (especially WP_SMTP_PASSWORD) from wp-config.php now.', 'holzmailer' ) );
 	}
 
 	/**
@@ -399,7 +399,7 @@ final class WoodMailer_Admin {
 	 */
 	private static function audit( $format ) {
 		$user = wp_get_current_user();
-		WoodMailer_Settings::log_event( 'change', sprintf( $format, $user->user_login, $user->ID ) );
+		HolzMailer_Settings::log_event( 'change', sprintf( $format, $user->user_login, $user->ID ) );
 	}
 
 	/**
@@ -453,7 +453,7 @@ final class WoodMailer_Admin {
 
 	/** @param string $name Name. @return string */
 	private static function transient_key( $name ) {
-		return 'woodmailer_' . $name . '_' . get_current_user_id();
+		return 'holzmailer_' . $name . '_' . get_current_user_id();
 	}
 
 	/**
@@ -462,7 +462,7 @@ final class WoodMailer_Admin {
 	 * @param int    $ttl   TTL.
 	 */
 	private static function set_user_transient( $name, $value, $ttl = 120 ) {
-		if ( WoodMailer_Settings::is_network_mode() ) {
+		if ( HolzMailer_Settings::is_network_mode() ) {
 			set_site_transient( self::transient_key( $name ), $value, $ttl );
 		} else {
 			set_transient( self::transient_key( $name ), $value, $ttl );
@@ -471,13 +471,13 @@ final class WoodMailer_Admin {
 
 	/** @param string $name Name. @return mixed */
 	private static function get_user_transient( $name ) {
-		return WoodMailer_Settings::is_network_mode() ? get_site_transient( self::transient_key( $name ) ) : get_transient( self::transient_key( $name ) );
+		return HolzMailer_Settings::is_network_mode() ? get_site_transient( self::transient_key( $name ) ) : get_transient( self::transient_key( $name ) );
 	}
 
 	/** @param string $name Name. @return mixed Value, deleted afterwards. */
 	private static function pull_user_transient( $name ) {
 		$value = self::get_user_transient( $name );
-		if ( WoodMailer_Settings::is_network_mode() ) {
+		if ( HolzMailer_Settings::is_network_mode() ) {
 			delete_site_transient( self::transient_key( $name ) );
 		} else {
 			delete_transient( self::transient_key( $name ) );
@@ -492,16 +492,16 @@ final class WoodMailer_Admin {
 	/** Render the settings page. */
 	public static function render_page() {
 		if ( ! current_user_can( self::capability() ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to manage these settings.', 'woodmailer' ), 403 );
+			wp_die( esc_html__( 'Sorry, you are not allowed to manage these settings.', 'holzmailer' ), 403 );
 		}
 
-		$raw     = WoodMailer_Settings::get_raw();
+		$raw     = HolzMailer_Settings::get_raw();
 		$form    = self::pull_user_transient( 'form' );
 		$notices = self::pull_user_transient( 'notices' );
 		$user    = wp_get_current_user();
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'WoodMailer – SMTP Settings', 'woodmailer' ); ?></h1>
+			<h1><?php esc_html_e( 'HolzMailer – SMTP Settings', 'holzmailer' ); ?></h1>
 
 			<?php
 			if ( is_array( $notices ) ) {
@@ -515,58 +515,58 @@ final class WoodMailer_Admin {
 			?>
 
 			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>" autocomplete="off">
-				<?php wp_nonce_field( 'woodmailer_save', 'woodmailer_nonce_save' ); ?>
+				<?php wp_nonce_field( 'holzmailer_save', 'holzmailer_nonce_save' ); ?>
 				<?php
-				foreach ( WoodMailer_Settings::slots() as $slot ) {
+				foreach ( HolzMailer_Settings::slots() as $slot ) {
 					$values = is_array( $form ) && isset( $form[ $slot ] ) ? array_merge( $raw['accounts'][ $slot ], $form[ $slot ] ) : $raw['accounts'][ $slot ];
 					self::render_account( $slot, $values, $raw['accounts'][ $slot ] );
 				}
 				self::render_notify_settings( is_array( $form ) && isset( $form['notify'] ) ? $form['notify'] : $raw['notify'] );
-				submit_button( __( 'Save Settings', 'woodmailer' ) );
+				submit_button( __( 'Save Settings', 'holzmailer' ) );
 				?>
 			</form>
 
 			<hr />
 
-			<h2><?php esc_html_e( 'Send a Test Email', 'woodmailer' ); ?></h2>
+			<h2><?php esc_html_e( 'Send a Test Email', 'holzmailer' ); ?></h2>
 			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
-				<?php wp_nonce_field( 'woodmailer_test', 'woodmailer_nonce_test' ); ?>
+				<?php wp_nonce_field( 'holzmailer_test', 'holzmailer_nonce_test' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
-						<th scope="row"><label for="woodmailer_test_recipient"><?php esc_html_e( 'Recipient', 'woodmailer' ); ?></label></th>
-						<td><input type="email" class="regular-text" name="woodmailer_test_recipient" id="woodmailer_test_recipient" required value="<?php echo esc_attr( $user->user_email ); ?>" /></td>
+						<th scope="row"><label for="holzmailer_test_recipient"><?php esc_html_e( 'Recipient', 'holzmailer' ); ?></label></th>
+						<td><input type="email" class="regular-text" name="holzmailer_test_recipient" id="holzmailer_test_recipient" required value="<?php echo esc_attr( $user->user_email ); ?>" /></td>
 					</tr>
 					<tr>
-						<th scope="row"><label for="woodmailer_test_account"><?php esc_html_e( 'Account', 'woodmailer' ); ?></label></th>
+						<th scope="row"><label for="holzmailer_test_account"><?php esc_html_e( 'Account', 'holzmailer' ); ?></label></th>
 						<td>
-							<select name="woodmailer_test_account" id="woodmailer_test_account">
-								<option value="auto"><?php esc_html_e( 'Automatic (primary, fallback on error)', 'woodmailer' ); ?></option>
-								<option value="primary"><?php esc_html_e( 'Primary SMTP account only', 'woodmailer' ); ?></option>
-								<option value="fallback"><?php esc_html_e( 'Fallback SMTP account only', 'woodmailer' ); ?></option>
+							<select name="holzmailer_test_account" id="holzmailer_test_account">
+								<option value="auto"><?php esc_html_e( 'Automatic (primary, fallback on error)', 'holzmailer' ); ?></option>
+								<option value="primary"><?php esc_html_e( 'Primary SMTP account only', 'holzmailer' ); ?></option>
+								<option value="fallback"><?php esc_html_e( 'Fallback SMTP account only', 'holzmailer' ); ?></option>
 							</select>
-							<p class="description"><?php esc_html_e( 'Test both accounts separately to make sure the fallback really works when it is needed.', 'woodmailer' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Test both accounts separately to make sure the fallback really works when it is needed.', 'holzmailer' ); ?></p>
 						</td>
 					</tr>
 				</table>
-				<?php submit_button( __( 'Send Test Email', 'woodmailer' ), 'secondary' ); ?>
+				<?php submit_button( __( 'Send Test Email', 'holzmailer' ), 'secondary' ); ?>
 			</form>
 
-			<h2><?php esc_html_e( 'Check Connection', 'woodmailer' ); ?></h2>
-			<p class="description"><?php esc_html_e( 'Checks DNS, connection, encryption, certificate, login and sender address step by step. No email is sent.', 'woodmailer' ); ?></p>
+			<h2><?php esc_html_e( 'Check Connection', 'holzmailer' ); ?></h2>
+			<p class="description"><?php esc_html_e( 'Checks DNS, connection, encryption, certificate, login and sender address step by step. No email is sent.', 'holzmailer' ); ?></p>
 			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
-				<?php wp_nonce_field( 'woodmailer_conntest', 'woodmailer_nonce_conntest' ); ?>
+				<?php wp_nonce_field( 'holzmailer_conntest', 'holzmailer_nonce_conntest' ); ?>
 				<table class="form-table" role="presentation">
 					<tr>
-						<th scope="row"><label for="woodmailer_conntest_account"><?php esc_html_e( 'Account', 'woodmailer' ); ?></label></th>
+						<th scope="row"><label for="holzmailer_conntest_account"><?php esc_html_e( 'Account', 'holzmailer' ); ?></label></th>
 						<td>
-							<select name="woodmailer_conntest_account" id="woodmailer_conntest_account">
-								<option value="primary"><?php echo esc_html( WoodMailer_Settings::slot_label( 'primary' ) ); ?></option>
-								<option value="fallback"><?php echo esc_html( WoodMailer_Settings::slot_label( 'fallback' ) ); ?></option>
+							<select name="holzmailer_conntest_account" id="holzmailer_conntest_account">
+								<option value="primary"><?php echo esc_html( HolzMailer_Settings::slot_label( 'primary' ) ); ?></option>
+								<option value="fallback"><?php echo esc_html( HolzMailer_Settings::slot_label( 'fallback' ) ); ?></option>
 							</select>
 						</td>
 					</tr>
 				</table>
-				<?php submit_button( __( 'Check Connection', 'woodmailer' ), 'secondary' ); ?>
+				<?php submit_button( __( 'Check Connection', 'holzmailer' ), 'secondary' ); ?>
 			</form>
 
 			<hr />
@@ -582,42 +582,42 @@ final class WoodMailer_Admin {
 	 * @param array $notify Notification settings.
 	 */
 	private static function render_notify_settings( array $notify ) {
-		require_once WOODMAILER_DIR . 'includes/class-woodmailer-notifier.php';
-		$recipients = WoodMailer_Notifier::recipients();
+		require_once HOLZMAILER_DIR . 'includes/class-holzmailer-notifier.php';
+		$recipients = HolzMailer_Notifier::recipients();
 		?>
-		<h2><?php esc_html_e( 'Notification on Fallback', 'woodmailer' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'When the fallback account has to be used, an email with the error details of the primary account is sent to all administrators through the fallback account. The connection test never sends this notification.', 'woodmailer' ); ?></p>
+		<h2><?php esc_html_e( 'Notification on Fallback', 'holzmailer' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'When the fallback account has to be used, an email with the error details of the primary account is sent to all administrators through the fallback account. The connection test never sends this notification.', 'holzmailer' ); ?></p>
 		<table class="form-table" role="presentation">
 			<tr>
-				<th scope="row"><?php esc_html_e( 'Notify administrators', 'woodmailer' ); ?></th>
+				<th scope="row"><?php esc_html_e( 'Notify administrators', 'holzmailer' ); ?></th>
 				<td>
-					<label for="woodmailer_notify_enabled">
-						<input type="checkbox" name="woodmailer[notify][enabled]" id="woodmailer_notify_enabled" value="1" <?php checked( ! empty( $notify['enabled'] ) ); ?> />
-						<?php esc_html_e( 'Send a notification when the fallback account is used', 'woodmailer' ); ?>
+					<label for="holzmailer_notify_enabled">
+						<input type="checkbox" name="holzmailer[notify][enabled]" id="holzmailer_notify_enabled" value="1" <?php checked( ! empty( $notify['enabled'] ) ); ?> />
+						<?php esc_html_e( 'Send a notification when the fallback account is used', 'holzmailer' ); ?>
 					</label>
 					<p class="description">
 						<?php
 						if ( empty( $recipients ) ) {
-							esc_html_e( 'Recipients: no administrator with a valid email address found.', 'woodmailer' );
+							esc_html_e( 'Recipients: no administrator with a valid email address found.', 'holzmailer' );
 						} else {
 							/* translators: %s: list of email addresses */
-							echo esc_html( sprintf( __( 'Recipients: %s', 'woodmailer' ), implode( ', ', $recipients ) ) );
+							echo esc_html( sprintf( __( 'Recipients: %s', 'holzmailer' ), implode( ', ', $recipients ) ) );
 						}
 						?>
 					</p>
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="woodmailer_notify_interval"><?php esc_html_e( 'Maximum frequency', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="holzmailer_notify_interval"><?php esc_html_e( 'Maximum frequency', 'holzmailer' ); ?></label></th>
 				<td>
 					<?php
 					printf(
 						/* translators: %s: number input */
-						esc_html__( 'At most once every %s minutes', 'woodmailer' ),
-						'<input type="number" class="small-text" name="woodmailer[notify][interval]" id="woodmailer_notify_interval" value="' . esc_attr( (string) $notify['interval'] ) . '" min="0" max="1440" step="1" />'
+						esc_html__( 'At most once every %s minutes', 'holzmailer' ),
+						'<input type="number" class="small-text" name="holzmailer[notify][interval]" id="holzmailer_notify_interval" value="' . esc_attr( (string) $notify['interval'] ) . '" min="0" max="1440" step="1" />'
 					);
 					?>
-					<p class="description"><?php esc_html_e( '0 = notify on every use of the fallback. Further uses within the interval are counted and reported in the next notification.', 'woodmailer' ); ?></p>
+					<p class="description"><?php esc_html_e( '0 = notify on every use of the fallback. Further uses within the interval are counted and reported in the next notification.', 'holzmailer' ); ?></p>
 				</td>
 			</tr>
 		</table>
@@ -631,98 +631,98 @@ final class WoodMailer_Admin {
 	 */
 	private static function render_account( $slot, array $values, array $stored ) {
 		$id = static function ( $field ) use ( $slot ) {
-			return 'woodmailer_' . $slot . '_' . $field;
+			return 'holzmailer_' . $slot . '_' . $field;
 		};
 		$name = static function ( $field ) use ( $slot ) {
-			return 'woodmailer[' . $slot . '][' . $field . ']';
+			return 'holzmailer[' . $slot . '][' . $field . ']';
 		};
 		$is_fallback = 'fallback' === $slot;
 		?>
-		<h2><?php echo esc_html( WoodMailer_Settings::slot_label( $slot ) ); ?></h2>
+		<h2><?php echo esc_html( HolzMailer_Settings::slot_label( $slot ) ); ?></h2>
 		<p class="description">
 			<?php
 			if ( $is_fallback ) {
-				esc_html_e( 'Used automatically only if sending via the primary account fails (e.g. server unreachable, authentication failed).', 'woodmailer' );
+				esc_html_e( 'Used automatically only if sending via the primary account fails (e.g. server unreachable, authentication failed).', 'holzmailer' );
 			} else {
-				esc_html_e( 'All emails are sent via this account.', 'woodmailer' );
+				esc_html_e( 'All emails are sent via this account.', 'holzmailer' );
 			}
 			?>
 		</p>
 		<table class="form-table" role="presentation">
 			<?php if ( $is_fallback ) : ?>
 			<tr>
-				<th scope="row"><?php esc_html_e( 'Enable', 'woodmailer' ); ?></th>
+				<th scope="row"><?php esc_html_e( 'Enable', 'holzmailer' ); ?></th>
 				<td>
 					<label for="<?php echo esc_attr( $id( 'enabled' ) ); ?>">
 						<input type="checkbox" name="<?php echo esc_attr( $name( 'enabled' ) ); ?>" id="<?php echo esc_attr( $id( 'enabled' ) ); ?>" value="1" <?php checked( ! empty( $values['enabled'] ) ); ?> />
-						<?php esc_html_e( 'Use this account as fallback', 'woodmailer' ); ?>
+						<?php esc_html_e( 'Use this account as fallback', 'holzmailer' ); ?>
 					</label>
 				</td>
 			</tr>
 			<?php endif; ?>
 			<tr>
-				<th scope="row"><label for="<?php echo esc_attr( $id( 'host' ) ); ?>"><?php esc_html_e( 'SMTP host', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="<?php echo esc_attr( $id( 'host' ) ); ?>"><?php esc_html_e( 'SMTP host', 'holzmailer' ); ?></label></th>
 				<td>
 					<input type="text" class="regular-text code" name="<?php echo esc_attr( $name( 'host' ) ); ?>" id="<?php echo esc_attr( $id( 'host' ) ); ?>" value="<?php echo esc_attr( $values['host'] ); ?>" placeholder="mail.example.com" maxlength="253" spellcheck="false" />
 					<?php if ( ! $is_fallback ) : ?>
-						<p class="description"><?php esc_html_e( 'Leave empty to disable SMTP (WordPress then uses PHP mail()).', 'woodmailer' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Leave empty to disable SMTP (WordPress then uses PHP mail()).', 'holzmailer' ); ?></p>
 					<?php endif; ?>
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="<?php echo esc_attr( $id( 'encryption' ) ); ?>"><?php esc_html_e( 'Encryption', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="<?php echo esc_attr( $id( 'encryption' ) ); ?>"><?php esc_html_e( 'Encryption', 'holzmailer' ); ?></label></th>
 				<td>
 					<select name="<?php echo esc_attr( $name( 'encryption' ) ); ?>" id="<?php echo esc_attr( $id( 'encryption' ) ); ?>">
-						<option value="ssl" <?php selected( $values['encryption'], 'ssl' ); ?>><?php esc_html_e( 'SSL/TLS (implicit, usually port 465)', 'woodmailer' ); ?></option>
-						<option value="tls" <?php selected( $values['encryption'], 'tls' ); ?>><?php esc_html_e( 'STARTTLS (usually port 587)', 'woodmailer' ); ?></option>
-						<option value="none" <?php selected( $values['encryption'], 'none' ); ?>><?php esc_html_e( 'None (not recommended)', 'woodmailer' ); ?></option>
+						<option value="ssl" <?php selected( $values['encryption'], 'ssl' ); ?>><?php esc_html_e( 'SSL/TLS (implicit, usually port 465)', 'holzmailer' ); ?></option>
+						<option value="tls" <?php selected( $values['encryption'], 'tls' ); ?>><?php esc_html_e( 'STARTTLS (usually port 587)', 'holzmailer' ); ?></option>
+						<option value="none" <?php selected( $values['encryption'], 'none' ); ?>><?php esc_html_e( 'None (not recommended)', 'holzmailer' ); ?></option>
 					</select>
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="<?php echo esc_attr( $id( 'port' ) ); ?>"><?php esc_html_e( 'Port', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="<?php echo esc_attr( $id( 'port' ) ); ?>"><?php esc_html_e( 'Port', 'holzmailer' ); ?></label></th>
 				<td>
 					<input type="number" class="small-text" name="<?php echo esc_attr( $name( 'port' ) ); ?>" id="<?php echo esc_attr( $id( 'port' ) ); ?>" value="<?php echo esc_attr( (string) $values['port'] ); ?>" min="1" max="65535" step="1" />
-					<p class="description"><?php esc_html_e( 'Leave empty for the default port of the selected encryption.', 'woodmailer' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Leave empty for the default port of the selected encryption.', 'holzmailer' ); ?></p>
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="<?php echo esc_attr( $id( 'username' ) ); ?>"><?php esc_html_e( 'Username', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="<?php echo esc_attr( $id( 'username' ) ); ?>"><?php esc_html_e( 'Username', 'holzmailer' ); ?></label></th>
 				<td>
 					<input type="text" class="regular-text" name="<?php echo esc_attr( $name( 'username' ) ); ?>" id="<?php echo esc_attr( $id( 'username' ) ); ?>" value="<?php echo esc_attr( $values['username'] ); ?>" autocomplete="off" spellcheck="false" maxlength="255" />
-					<p class="description"><?php esc_html_e( 'Leave empty if the server does not require authentication.', 'woodmailer' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Leave empty if the server does not require authentication.', 'holzmailer' ); ?></p>
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="<?php echo esc_attr( $id( 'password' ) ); ?>"><?php esc_html_e( 'Password', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="<?php echo esc_attr( $id( 'password' ) ); ?>"><?php esc_html_e( 'Password', 'holzmailer' ); ?></label></th>
 				<td>
 					<input type="password" class="regular-text" name="<?php echo esc_attr( $name( 'password' ) ); ?>" id="<?php echo esc_attr( $id( 'password' ) ); ?>" value="" autocomplete="new-password" maxlength="1024"
-						placeholder="<?php echo '' !== $stored['password'] ? esc_attr__( '(unchanged)', 'woodmailer' ) : ''; ?>" />
+						placeholder="<?php echo '' !== $stored['password'] ? esc_attr__( '(unchanged)', 'holzmailer' ) : ''; ?>" />
 					<?php self::render_password_status( $slot, $stored ); ?>
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="<?php echo esc_attr( $id( 'from_email' ) ); ?>"><?php esc_html_e( 'From', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="<?php echo esc_attr( $id( 'from_email' ) ); ?>"><?php esc_html_e( 'From', 'holzmailer' ); ?></label></th>
 				<td>
-					<input type="text" class="regular-text" name="<?php echo esc_attr( $name( 'from_name' ) ); ?>" id="<?php echo esc_attr( $id( 'from_name' ) ); ?>" value="<?php echo esc_attr( $values['from_name'] ); ?>" placeholder="<?php esc_attr_e( 'Name (optional)', 'woodmailer' ); ?>" aria-label="<?php esc_attr_e( 'From name', 'woodmailer' ); ?>" maxlength="200" />
+					<input type="text" class="regular-text" name="<?php echo esc_attr( $name( 'from_name' ) ); ?>" id="<?php echo esc_attr( $id( 'from_name' ) ); ?>" value="<?php echo esc_attr( $values['from_name'] ); ?>" placeholder="<?php esc_attr_e( 'Name (optional)', 'holzmailer' ); ?>" aria-label="<?php esc_attr_e( 'From name', 'holzmailer' ); ?>" maxlength="200" />
 					<input type="email" class="regular-text" name="<?php echo esc_attr( $name( 'from_email' ) ); ?>" id="<?php echo esc_attr( $id( 'from_email' ) ); ?>" value="<?php echo esc_attr( $values['from_email'] ); ?>" placeholder="john.doe@example.com" maxlength="254" />
-					<p class="description"><?php esc_html_e( 'Sender address for all emails sent via this account. Most SMTP servers only accept addresses belonging to the account.', 'woodmailer' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Sender address for all emails sent via this account. Most SMTP servers only accept addresses belonging to the account.', 'holzmailer' ); ?></p>
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="<?php echo esc_attr( $id( 'replyto_email' ) ); ?>"><?php esc_html_e( 'Reply-To', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="<?php echo esc_attr( $id( 'replyto_email' ) ); ?>"><?php esc_html_e( 'Reply-To', 'holzmailer' ); ?></label></th>
 				<td>
-					<input type="text" class="regular-text" name="<?php echo esc_attr( $name( 'replyto_name' ) ); ?>" id="<?php echo esc_attr( $id( 'replyto_name' ) ); ?>" value="<?php echo esc_attr( $values['replyto_name'] ); ?>" placeholder="<?php esc_attr_e( 'Name (optional)', 'woodmailer' ); ?>" aria-label="<?php esc_attr_e( 'Reply-To name', 'woodmailer' ); ?>" maxlength="200" />
+					<input type="text" class="regular-text" name="<?php echo esc_attr( $name( 'replyto_name' ) ); ?>" id="<?php echo esc_attr( $id( 'replyto_name' ) ); ?>" value="<?php echo esc_attr( $values['replyto_name'] ); ?>" placeholder="<?php esc_attr_e( 'Name (optional)', 'holzmailer' ); ?>" aria-label="<?php esc_attr_e( 'Reply-To name', 'holzmailer' ); ?>" maxlength="200" />
 					<input type="email" class="regular-text" name="<?php echo esc_attr( $name( 'replyto_email' ) ); ?>" id="<?php echo esc_attr( $id( 'replyto_email' ) ); ?>" value="<?php echo esc_attr( $values['replyto_email'] ); ?>" placeholder="jane.doe@example.com" maxlength="254" />
-					<p class="description"><?php esc_html_e( 'Optional. Only used if the email does not already define a Reply-To address.', 'woodmailer' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Optional. Only used if the email does not already define a Reply-To address.', 'holzmailer' ); ?></p>
 				</td>
 			</tr>
 			<tr>
-				<th scope="row"><label for="<?php echo esc_attr( $id( 'timeout' ) ); ?>"><?php esc_html_e( 'Timeout', 'woodmailer' ); ?></label></th>
+				<th scope="row"><label for="<?php echo esc_attr( $id( 'timeout' ) ); ?>"><?php esc_html_e( 'Timeout', 'holzmailer' ); ?></label></th>
 				<td>
 					<input type="number" class="small-text" name="<?php echo esc_attr( $name( 'timeout' ) ); ?>" id="<?php echo esc_attr( $id( 'timeout' ) ); ?>" value="<?php echo esc_attr( (string) $values['timeout'] ); ?>" min="1" max="120" step="1" />
-					<?php esc_html_e( 'seconds', 'woodmailer' ); ?>
-					<p class="description"><?php esc_html_e( 'How long to wait for the server. A short timeout makes the switch to the fallback account faster.', 'woodmailer' ); ?></p>
+					<?php esc_html_e( 'seconds', 'holzmailer' ); ?>
+					<p class="description"><?php esc_html_e( 'How long to wait for the server. A short timeout makes the switch to the fallback account faster.', 'holzmailer' ); ?></p>
 				</td>
 			</tr>
 		</table>
@@ -734,84 +734,84 @@ final class WoodMailer_Admin {
 	 * @param array  $stored Stored account.
 	 */
 	private static function render_password_status( $slot, array $stored ) {
-		$field_id = 'woodmailer_' . $slot . '_delete_password';
+		$field_id = 'holzmailer_' . $slot . '_delete_password';
 		if ( '' === $stored['password'] ) {
-			echo '<p class="description">' . esc_html__( 'No password stored. The password is stored encrypted and is never displayed again.', 'woodmailer' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'No password stored. The password is stored encrypted and is never displayed again.', 'holzmailer' ) . '</p>';
 			return;
 		}
 		$reencrypt = false;
-		$ok        = null !== WoodMailer_Crypto::decrypt( $stored['password'], $slot, $reencrypt );
+		$ok        = null !== HolzMailer_Crypto::decrypt( $stored['password'], $slot, $reencrypt );
 		if ( $ok ) {
-			echo '<p class="description">' . esc_html__( 'A password is stored (encrypted). Leave the field empty to keep it.', 'woodmailer' ) . '</p>';
+			echo '<p class="description">' . esc_html__( 'A password is stored (encrypted). Leave the field empty to keep it.', 'holzmailer' ) . '</p>';
 		} else {
-			echo '<p class="description" style="color:#b32d2e;"><strong>' . esc_html__( 'The stored password cannot be decrypted (the encryption key has changed). Please enter the password again.', 'woodmailer' ) . '</strong></p>';
+			echo '<p class="description" style="color:#b32d2e;"><strong>' . esc_html__( 'The stored password cannot be decrypted (the encryption key has changed). Please enter the password again.', 'holzmailer' ) . '</strong></p>';
 		}
 		?>
 		<label for="<?php echo esc_attr( $field_id ); ?>">
-			<input type="checkbox" name="woodmailer[<?php echo esc_attr( $slot ); ?>][delete_password]" id="<?php echo esc_attr( $field_id ); ?>" value="1" />
-			<?php esc_html_e( 'Delete stored password', 'woodmailer' ); ?>
+			<input type="checkbox" name="holzmailer[<?php echo esc_attr( $slot ); ?>][delete_password]" id="<?php echo esc_attr( $field_id ); ?>" value="1" />
+			<?php esc_html_e( 'Delete stored password', 'holzmailer' ); ?>
 		</label>
 		<?php
 	}
 
 	/** Notices about key source, crypto availability and legacy constants. */
 	private static function render_status_notices() {
-		if ( ! WoodMailer_Crypto::is_available() ) {
+		if ( ! HolzMailer_Crypto::is_available() ) {
 			self::render_notice( array(
 				'type'    => 'error',
-				'message' => __( 'The PHP sodium extension is not available. Passwords cannot be stored.', 'woodmailer' ),
+				'message' => __( 'The PHP sodium extension is not available. Passwords cannot be stored.', 'holzmailer' ),
 			) );
 		}
 
-		$source = WoodMailer_Crypto::key_source();
-		if ( WoodMailer_Crypto::constant_too_short() ) {
+		$source = HolzMailer_Crypto::key_source();
+		if ( HolzMailer_Crypto::constant_too_short() ) {
 			self::render_notice( array(
 				'type'    => 'warning',
 				/* translators: %d: minimum length */
-				'message' => sprintf( __( 'WOODMAILER_KEY is too short and is ignored. It must be at least %d characters long.', 'woodmailer' ), WoodMailer_Crypto::MIN_KEY_LENGTH ),
+				'message' => sprintf( __( 'HOLZMAILER_KEY is too short and is ignored. It must be at least %d characters long.', 'holzmailer' ), HolzMailer_Crypto::MIN_KEY_LENGTH ),
 			) );
 		}
 
-		if ( WoodMailer_Crypto::SOURCE_CONSTANT === $source ) {
+		if ( HolzMailer_Crypto::SOURCE_CONSTANT === $source ) {
 			self::render_notice( array(
 				'type'    => 'info',
-				'message' => '' !== WoodMailer_Crypto::legacy_constant_name()
+				'message' => '' !== HolzMailer_Crypto::legacy_constant_name()
 					? sprintf(
 						/* translators: %s: former constant name */
-						__( 'Passwords are encrypted with the key %s from wp-config.php. This former name keeps working; you can rename it to WOODMAILER_KEY (same value).', 'woodmailer' ),
-						WoodMailer_Crypto::legacy_constant_name()
+						__( 'Passwords are encrypted with the key %s from wp-config.php. This former name keeps working; you can rename it to HOLZMAILER_KEY (same value).', 'holzmailer' ),
+						HolzMailer_Crypto::legacy_constant_name()
 					)
-					: __( 'Passwords are encrypted with the key WOODMAILER_KEY from wp-config.php.', 'woodmailer' ),
+					: __( 'Passwords are encrypted with the key HOLZMAILER_KEY from wp-config.php.', 'holzmailer' ),
 			) );
 		} else {
-			$snippet = "define( 'WOODMAILER_KEY', '" . WoodMailer_Crypto::generate_key() . "' );";
-			echo '<div class="notice notice-' . ( WoodMailer_Crypto::SOURCE_SALTS === $source ? 'info' : 'error' ) . '">';
+			$snippet = "define( 'HOLZMAILER_KEY', '" . HolzMailer_Crypto::generate_key() . "' );";
+			echo '<div class="notice notice-' . ( HolzMailer_Crypto::SOURCE_SALTS === $source ? 'info' : 'error' ) . '">';
 			echo '<p>';
-			if ( WoodMailer_Crypto::SOURCE_SALTS === $source ) {
-				esc_html_e( 'Passwords are currently encrypted with a key derived from the security salts in wp-config.php. If the salts are changed, the passwords must be entered again.', 'woodmailer' );
+			if ( HolzMailer_Crypto::SOURCE_SALTS === $source ) {
+				esc_html_e( 'Passwords are currently encrypted with a key derived from the security salts in wp-config.php. If the salts are changed, the passwords must be entered again.', 'holzmailer' );
 			} else {
-				esc_html_e( 'No secure encryption key is available (the salts in wp-config.php are missing or still the defaults). Passwords cannot be stored.', 'woodmailer' );
+				esc_html_e( 'No secure encryption key is available (the salts in wp-config.php are missing or still the defaults). Passwords cannot be stored.', 'holzmailer' );
 			}
 			echo '</p><p>';
-			esc_html_e( 'Recommended: add a dedicated key to wp-config.php (a new random key is generated on every page load). Existing passwords are migrated automatically.', 'woodmailer' );
+			esc_html_e( 'Recommended: add a dedicated key to wp-config.php (a new random key is generated on every page load). Existing passwords are migrated automatically.', 'holzmailer' );
 			echo '</p><p><code style="user-select:all;">' . esc_html( $snippet ) . '</code></p></div>';
 		}
 
-		if ( WoodMailer_Settings::legacy_constants_defined() ) {
-			if ( ! WoodMailer_Settings::has_stored_primary() ) {
+		if ( HolzMailer_Settings::legacy_constants_defined() ) {
+			if ( ! HolzMailer_Settings::has_stored_primary() ) {
 				?>
 				<div class="notice notice-warning">
-					<p><?php esc_html_e( 'The primary account is currently read from the WP_SMTP_* constants in wp-config.php. Import these settings to manage them here; the password will be stored encrypted.', 'woodmailer' ); ?></p>
+					<p><?php esc_html_e( 'The primary account is currently read from the WP_SMTP_* constants in wp-config.php. Import these settings to manage them here; the password will be stored encrypted.', 'holzmailer' ); ?></p>
 					<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
-						<?php wp_nonce_field( 'woodmailer_import', 'woodmailer_nonce_import' ); ?>
-						<p><?php submit_button( __( 'Import settings from wp-config.php', 'woodmailer' ), 'secondary', 'submit', false ); ?></p>
+						<?php wp_nonce_field( 'holzmailer_import', 'holzmailer_nonce_import' ); ?>
+						<p><?php submit_button( __( 'Import settings from wp-config.php', 'holzmailer' ), 'secondary', 'submit', false ); ?></p>
 					</form>
 				</div>
 				<?php
 			} else {
 				self::render_notice( array(
 					'type'    => 'warning',
-					'message' => __( 'WP_SMTP_* constants are still defined in wp-config.php but are ignored because settings are saved here. Please remove them, especially WP_SMTP_PASSWORD, which is stored in plain text.', 'woodmailer' ),
+					'message' => __( 'WP_SMTP_* constants are still defined in wp-config.php but are ignored because settings are saved here. Please remove them, especially WP_SMTP_PASSWORD, which is stored in plain text.', 'holzmailer' ),
 				) );
 			}
 		}
@@ -819,19 +819,19 @@ final class WoodMailer_Admin {
 
 	/** Render the failover / failure log. */
 	private static function render_log() {
-		$log = WoodMailer_Settings::get_log();
+		$log = HolzMailer_Settings::get_log();
 		?>
-		<h2><?php esc_html_e( 'Log', 'woodmailer' ); ?></h2>
-		<p class="description"><?php esc_html_e( 'Switches to the fallback account, admin notifications, failed deliveries and configuration changes (most recent first). Passwords are never logged.', 'woodmailer' ); ?></p>
+		<h2><?php esc_html_e( 'Log', 'holzmailer' ); ?></h2>
+		<p class="description"><?php esc_html_e( 'Switches to the fallback account, admin notifications, failed deliveries and configuration changes (most recent first). Passwords are never logged.', 'holzmailer' ); ?></p>
 		<?php if ( empty( $log ) ) : ?>
-			<p><?php esc_html_e( 'No entries.', 'woodmailer' ); ?></p>
+			<p><?php esc_html_e( 'No entries.', 'holzmailer' ); ?></p>
 		<?php else : ?>
 			<table class="widefat striped" style="max-width:1100px;">
 				<thead>
 					<tr>
-						<th scope="col" style="width:170px;"><?php esc_html_e( 'Time', 'woodmailer' ); ?></th>
-						<th scope="col" style="width:140px;"><?php esc_html_e( 'Event', 'woodmailer' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Details', 'woodmailer' ); ?></th>
+						<th scope="col" style="width:170px;"><?php esc_html_e( 'Time', 'holzmailer' ); ?></th>
+						<th scope="col" style="width:140px;"><?php esc_html_e( 'Event', 'holzmailer' ); ?></th>
+						<th scope="col"><?php esc_html_e( 'Details', 'holzmailer' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -840,15 +840,15 @@ final class WoodMailer_Admin {
 						<td><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), isset( $entry['time'] ) ? (int) $entry['time'] : 0 ) ); ?></td>
 						<td>
 							<?php
-							$woodmailer_type = isset( $entry['type'] ) ? $entry['type'] : '';
-							if ( 'failover' === $woodmailer_type ) {
-								esc_html_e( 'Fallback used', 'woodmailer' );
-							} elseif ( 'notice' === $woodmailer_type ) {
-								esc_html_e( 'Notification', 'woodmailer' );
-							} elseif ( 'change' === $woodmailer_type ) {
-								esc_html_e( 'Configuration', 'woodmailer' );
+							$holzmailer_type = isset( $entry['type'] ) ? $entry['type'] : '';
+							if ( 'failover' === $holzmailer_type ) {
+								esc_html_e( 'Fallback used', 'holzmailer' );
+							} elseif ( 'notice' === $holzmailer_type ) {
+								esc_html_e( 'Notification', 'holzmailer' );
+							} elseif ( 'change' === $holzmailer_type ) {
+								esc_html_e( 'Configuration', 'holzmailer' );
 							} else {
-								esc_html_e( 'Delivery failed', 'woodmailer' );
+								esc_html_e( 'Delivery failed', 'holzmailer' );
 							}
 							?>
 						</td>
@@ -858,8 +858,8 @@ final class WoodMailer_Admin {
 				</tbody>
 			</table>
 			<form method="post" action="<?php echo esc_url( self::page_url() ); ?>">
-				<?php wp_nonce_field( 'woodmailer_clear_log', 'woodmailer_nonce_clear_log' ); ?>
-				<?php submit_button( __( 'Clear Log', 'woodmailer' ), 'secondary' ); ?>
+				<?php wp_nonce_field( 'holzmailer_clear_log', 'holzmailer_nonce_clear_log' ); ?>
+				<?php submit_button( __( 'Clear Log', 'holzmailer' ), 'secondary' ); ?>
 			</form>
 		<?php endif; ?>
 		<?php
@@ -916,15 +916,15 @@ final class WoodMailer_Admin {
 			echo '</tbody></table>';
 		}
 		if ( ! empty( $block['server_reply'] ) ) {
-			echo '<p><strong>' . esc_html__( 'Server response:', 'woodmailer' ) . '</strong> <code>' . esc_html( (string) $block['server_reply'] ) . '</code></p>';
+			echo '<p><strong>' . esc_html__( 'Server response:', 'holzmailer' ) . '</strong> <code>' . esc_html( (string) $block['server_reply'] ) . '</code></p>';
 		} elseif ( ! empty( $block['raw_error'] ) && ! $ok ) {
-			echo '<p><strong>' . esc_html__( 'Error message:', 'woodmailer' ) . '</strong> <code>' . esc_html( (string) $block['raw_error'] ) . '</code></p>';
+			echo '<p><strong>' . esc_html__( 'Error message:', 'holzmailer' ) . '</strong> <code>' . esc_html( (string) $block['raw_error'] ) . '</code></p>';
 		}
 		if ( ! empty( $block['hint'] ) ) {
-			echo '<p><strong>' . esc_html__( 'What to check:', 'woodmailer' ) . '</strong> ' . esc_html( (string) $block['hint'] ) . '</p>';
+			echo '<p><strong>' . esc_html__( 'What to check:', 'holzmailer' ) . '</strong> ' . esc_html( (string) $block['hint'] ) . '</p>';
 		}
 		if ( ! empty( $block['transcript'] ) ) {
-			echo '<details><summary>' . esc_html__( 'Technical details (SMTP log, passwords and message content removed)', 'woodmailer' ) . '</summary>';
+			echo '<details><summary>' . esc_html__( 'Technical details (SMTP log, passwords and message content removed)', 'holzmailer' ) . '</summary>';
 			echo '<pre style="white-space:pre-wrap;max-height:400px;overflow:auto;background:#fff;padding:.5em;border:1px solid #dcdcde;">' . esc_html( (string) $block['transcript'] ) . '</pre></details>';
 		}
 		echo '</div>';

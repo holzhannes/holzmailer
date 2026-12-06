@@ -4,21 +4,21 @@
  *
  * Passwords are encrypted with XChaCha20-Poly1305 (libsodium, AEAD). The key is
  * never stored in the database: it is derived either from the dedicated
- * constant WOODMAILER_KEY (recommended) or from the AUTH_KEY /
+ * constant HOLZMAILER_KEY (recommended) or from the AUTH_KEY /
  * SECURE_AUTH_KEY salts in wp-config.php. A database dump alone is therefore
  * not sufficient to recover a password.
  *
  * Each ciphertext is bound to its account slot (primary/fallback) through the
  * associated data, so blobs cannot be swapped between slots unnoticed.
  *
- * @package WoodMailer
+ * @package HolzMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WoodMailer_Crypto {
+final class HolzMailer_Crypto {
 
 	/** Prefix of the current ciphertext format. */
 	const PREFIX = 'wpsc1:';
@@ -27,9 +27,9 @@ final class WoodMailer_Crypto {
 	const CONTEXT = 'wp-smtp-config|smtp-password|v1';
 
 	/** Accepted key constants, current name first. */
-	const KEY_CONSTANTS = array( 'WOODMAILER_KEY', 'SMTP_MAILER_WITH_FALLBACK_KEY', 'SMTP_MAILER_FB_KEY', 'WP_SMTP_CONFIG_KEY' );
+	const KEY_CONSTANTS = array( 'HOLZMAILER_KEY', 'WOODMAILER_KEY', 'SMTP_MAILER_WITH_FALLBACK_KEY', 'SMTP_MAILER_FB_KEY', 'WP_SMTP_CONFIG_KEY' );
 
-	/** Minimum length of WOODMAILER_KEY. */
+	/** Minimum length of HOLZMAILER_KEY. */
 	const MIN_KEY_LENGTH = 32;
 
 	/** Key source identifiers. */
@@ -63,7 +63,7 @@ final class WoodMailer_Crypto {
 	}
 
 	/**
-	 * True if WOODMAILER_KEY is defined but too short to be used.
+	 * True if HOLZMAILER_KEY is defined but too short to be used.
 	 *
 	 * @return bool
 	 */
@@ -112,7 +112,7 @@ final class WoodMailer_Crypto {
 	/**
 	 * Decrypt a stored password.
 	 *
-	 * Tries the current key first. If WOODMAILER_KEY was added after the
+	 * Tries the current key first. If HOLZMAILER_KEY was added after the
 	 * password had been stored with the salt-derived key, the salt key is tried
 	 * as well and $needs_reencrypt is set so the caller can upgrade the blob.
 	 *
@@ -154,7 +154,7 @@ final class WoodMailer_Crypto {
 	}
 
 	/**
-	 * Generate a random value suitable for WOODMAILER_KEY.
+	 * Generate a random value suitable for HOLZMAILER_KEY.
 	 *
 	 * @return string
 	 */
@@ -209,7 +209,7 @@ final class WoodMailer_Crypto {
 
 	/** @return string|null */
 	private static function constant_material() {
-		// Former names: SMTP_MAILER_WITH_FALLBACK_KEY (2.4), SMTP_MAILER_FB_KEY (2.3), WP_SMTP_CONFIG_KEY (up to 2.2). Same value -> same key.
+		// Former names: WOODMAILER_KEY (2.5), SMTP_MAILER_WITH_FALLBACK_KEY (2.4), SMTP_MAILER_FB_KEY (2.3), WP_SMTP_CONFIG_KEY (up to 2.2). Same value -> same key.
 		foreach ( self::KEY_CONSTANTS as $name ) {
 			if ( defined( $name ) ) {
 				$value = constant( $name );
@@ -227,7 +227,7 @@ final class WoodMailer_Crypto {
 	 * @return string
 	 */
 	public static function legacy_constant_name() {
-		if ( defined( 'WOODMAILER_KEY' ) || null === self::constant_material() ) {
+		if ( defined( 'HOLZMAILER_KEY' ) || null === self::constant_material() ) {
 			return '';
 		}
 		foreach ( array_slice( self::KEY_CONSTANTS, 1 ) as $name ) {

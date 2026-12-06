@@ -23,7 +23,7 @@ jobs:
         env:
           SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
           SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
-          SLUG: woodmailer
+          SLUG: holzmailer
 
       - name: Attach ZIP to the GitHub release
         env:

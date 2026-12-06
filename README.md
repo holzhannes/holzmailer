@@ -1,9 +1,9 @@
-# WoodMailer – SMTP with Fallback
+# HolzMailer – SMTP with Fallback
 
 Lightweight WordPress SMTP mailer with a fallback server. Small, readable codebase, no external APIs,
 no tracking, no upsells.
 
-- WordPress.org: https://wordpress.org/plugins/woodmailer/ (after approval)
+- WordPress.org: https://wordpress.org/plugins/holzmailer/ (after approval)
 - Documentation and changelog: [readme.txt](readme.txt)
 - Security review (OWASP Top 10:2025): [SECURITY.md](SECURITY.md)
 
@@ -12,6 +12,6 @@ Daniel Schröder. Not affiliated with or endorsed by its authors. Licensed under
 
 ## Release
 
-1. Bump `Version` in `woodmailer.php` and `Stable tag` in `readme.txt`, add a changelog entry.
+1. Bump `Version` in `holzmailer.php` and `Stable tag` in `readme.txt`, add a changelog entry.
 2. Commit, then create a GitHub release with the tag `X.Y.Z` (no `v` prefix).
 3. The workflow `.github/workflows/deploy.yml` publishes it to WordPress.org.

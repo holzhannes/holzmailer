@@ -1,10 +1,10 @@
-=== WoodMailer – SMTP with Fallback ===
+=== HolzMailer – SMTP with Fallback ===
 Contributors: holzhannes
 Tags: smtp, email, mail, fallback, wp_mail
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.5.2
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -12,9 +12,9 @@ Lightweight SMTP mailer with a fallback server. Small, readable codebase, no ext
 
 == Description ==
 
-WoodMailer sends all WordPress email through your own SMTP server. If that server is unavailable or rejects the connection, the message is sent again through a second (fallback) SMTP account, so important mail still gets delivered.
+HolzMailer sends all WordPress email through your own SMTP server. If that server is unavailable or rejects the connection, the message is sent again through a second (fallback) SMTP account, so important mail still gets delivered.
 
-= Why "WoodMailer"? =
+= Why "HolzMailer"? =
 
 The name comes from the author's nickname, Holzhannes ("Holz" is German for wood). Like a good piece of wood, the plugin is meant to be:
 
@@ -23,12 +23,12 @@ The name comes from the author's nickname, Holzhannes ("Holz" is German for wood
 
 = Based on WP SMTP Config =
 
-WoodMailer is a further development of the plugin "WP SMTP Config" (https://wordpress.org/plugins/wp-smtp-config/), whose last release was version 1.2.0. The author of WoodMailer contributed to WP SMTP Config and continues the idea as a separate plugin under the GPL. Main changes compared to the original:
+HolzMailer is a further development of the plugin "WP SMTP Config" (https://wordpress.org/plugins/wp-smtp-config/), whose last release was version 1.2.0. The author of HolzMailer contributed to WP SMTP Config and continues the idea as a separate plugin under the GPL. Main changes compared to the original:
 
 * Settings are managed in the WordPress admin instead of wp-config.php.
 * A second SMTP account can be configured as a fallback.
 
-WoodMailer is not affiliated with or endorsed by the authors of WP SMTP Config.
+HolzMailer is not affiliated with or endorsed by the authors of WP SMTP Config.
 
 = Features =
 
@@ -47,36 +47,41 @@ WoodMailer is not affiliated with or endorsed by the authors of WP SMTP Config.
 * Passwords are encrypted with XChaCha20-Poly1305 (libsodium, authenticated encryption) and are
   never shown again in the admin (write-only field).
 * The key is not stored in the database. Recommended: define a dedicated key in wp-config.php:
-  `define( 'WOODMAILER_KEY', '...at least 32 random characters...' );`
+  `define( 'HOLZMAILER_KEY', '...at least 32 random characters...' );`
   The settings page shows a freshly generated key. Without it, the key is derived from AUTH_KEY and
-  SECURE_AUTH_KEY. Switching to WOODMAILER_KEY later migrates stored passwords automatically.
+  SECURE_AUTH_KEY. Switching to HOLZMAILER_KEY later migrates stored passwords automatically.
 * The password is put into PHPMailer only immediately before the SMTP transaction and wiped
   afterwards, so other plugins' phpmailer_init callbacks never see it.
 * If you change or lose the key, re-enter the passwords.
 
 = For developers =
 
-* Filter `woodmailer_capability` – capability required for the settings page.
-* Filter `woodmailer_notification_recipients` – recipients of the fallback notification.
-* Action `woodmailer_failover` – fires after an email was delivered through the fallback account.
+* Filter `holzmailer_capability` – capability required for the settings page.
+* Filter `holzmailer_notification_recipients` – recipients of the fallback notification.
+* Action `holzmailer_failover` – fires after an email was delivered through the fallback account.
 
-= Upgrading from "SMTP Mailer with fallback" or "WP SMTP Config" =
+= Upgrading from "WoodMailer", "SMTP Mailer with fallback" or "WP SMTP Config" =
 
-The plugin folder is now `woodmailer`. Install and activate it, then deactivate and delete the old
+The plugin folder is now `holzmailer`. Install and activate it, then deactivate and delete the old
 plugin. On activation all settings, the encrypted passwords and the log are taken over
-automatically. An existing `WP_SMTP_CONFIG_KEY`, `SMTP_MAILER_FB_KEY` or
-`SMTP_MAILER_WITH_FALLBACK_KEY` keeps working; you may rename it to `WOODMAILER_KEY` (same value).
+automatically. An existing `WP_SMTP_CONFIG_KEY`, `SMTP_MAILER_FB_KEY`,
+`SMTP_MAILER_WITH_FALLBACK_KEY` or `WOODMAILER_KEY` keeps working; you may rename it to `HOLZMAILER_KEY` (same value).
 Existing `WP_SMTP_*` constants from WP SMTP Config 1.x are used until settings are saved in the
 admin; the settings page offers a one-click import.
 
 == Installation ==
 
-1. Upload the `woodmailer` folder to `/wp-content/plugins/` or install the plugin from the plugin directory.
+1. Upload the `holzmailer` folder to `/wp-content/plugins/` or install the plugin from the plugin directory.
 2. Activate the plugin (network-activate on multisite to manage it network-wide).
-3. Optional but recommended: add `WOODMAILER_KEY` to wp-config.php.
-4. Go to Settings -> WoodMailer, enter the accounts, send test emails and run the connection test for both accounts.
+3. Optional but recommended: add `HOLZMAILER_KEY` to wp-config.php.
+4. Go to Settings -> HolzMailer, enter the accounts, send test emails and run the connection test for both accounts.
 
 == Changelog ==
+
+= 2.6.0 =
+* Renamed to "HolzMailer – SMTP with Fallback" (slug and text domain `holzmailer`), because WordPress.org
+  does not allow plugin names that begin with "woo"; prefixes are now `holzmailer_` / `HolzMailer_` / `HOLZMAILER_`.
+* Automatic migration from WoodMailer 2.5, SMTP Mailer with fallback 2.3/2.4 and WP SMTP Config.
 
 = 2.5.2 =
 * Translation files are no longer shipped in the plugin package; translations are provided by translate.wordpress.org.

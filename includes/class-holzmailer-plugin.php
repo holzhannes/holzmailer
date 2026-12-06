@@ -2,14 +2,14 @@
 /**
  * Runtime integration with wp_mail().
  *
- * @package WoodMailer
+ * @package HolzMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class WoodMailer_Plugin {
+final class HolzMailer_Plugin {
 
 	/**
 	 * Restrict sending to one account (used by the test function).
@@ -76,17 +76,17 @@ final class WoodMailer_Plugin {
 		if ( ! class_exists( 'WP_PHPMailer', false ) && file_exists( ABSPATH . WPINC . '/class-wp-phpmailer.php' ) ) {
 			require_once ABSPATH . WPINC . '/class-wp-phpmailer.php';
 		}
-		require_once WOODMAILER_DIR . 'includes/class-woodmailer-diagnostics.php';
-		require_once WOODMAILER_DIR . 'includes/class-woodmailer-mailer.php';
-		require_once WOODMAILER_DIR . 'includes/class-woodmailer-notifier.php';
+		require_once HOLZMAILER_DIR . 'includes/class-holzmailer-diagnostics.php';
+		require_once HOLZMAILER_DIR . 'includes/class-holzmailer-mailer.php';
+		require_once HOLZMAILER_DIR . 'includes/class-holzmailer-notifier.php';
 
-		if ( $phpmailer instanceof WoodMailer_Mailer ) {
+		if ( $phpmailer instanceof HolzMailer_Mailer ) {
 			return $atts;
 		}
 
 		$replaceable = array( 'PHPMailer\\PHPMailer\\PHPMailer', 'WP_PHPMailer' );
 		if ( null === $phpmailer || ! is_object( $phpmailer ) || in_array( get_class( $phpmailer ), $replaceable, true ) ) {
-			$phpmailer = new WoodMailer_Mailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			$phpmailer = new HolzMailer_Mailer( true ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 			$phpmailer::$validator = static function ( $email ) {
 				return (bool) is_email( $email );
 			};
@@ -102,7 +102,7 @@ final class WoodMailer_Plugin {
 	 * @param PHPMailer\PHPMailer\PHPMailer $mailer Mailer.
 	 */
 	public static function phpmailer_init( $mailer ) {
-		if ( class_exists( 'WoodMailer_Mailer', false ) && $mailer instanceof WoodMailer_Mailer ) {
+		if ( class_exists( 'HolzMailer_Mailer', false ) && $mailer instanceof HolzMailer_Mailer ) {
 			return;
 		}
 		$account = self::active_account();
@@ -184,8 +184,8 @@ final class WoodMailer_Plugin {
 		if ( '' !== $account['from_name'] ) {
 			return $account['from_name'];
 		}
-		if ( WoodMailer_Settings::SLOT_FALLBACK === $account['slot'] ) {
-			$primary = WoodMailer_Settings::get_account( WoodMailer_Settings::SLOT_PRIMARY );
+		if ( HolzMailer_Settings::SLOT_FALLBACK === $account['slot'] ) {
+			$primary = HolzMailer_Settings::get_account( HolzMailer_Settings::SLOT_PRIMARY );
 			if ( null !== $primary && '' !== $primary['from_name'] ) {
 				return $primary['from_name'];
 			}
@@ -214,12 +214,12 @@ final class WoodMailer_Plugin {
 	 */
 	public static function account_chain() {
 		if ( null !== self::$forced_slot ) {
-			$account = WoodMailer_Settings::get_account( self::$forced_slot );
+			$account = HolzMailer_Settings::get_account( self::$forced_slot );
 			return $account ? array( $account ) : array();
 		}
 		$chain = array();
-		foreach ( WoodMailer_Settings::slots() as $slot ) {
-			$account = WoodMailer_Settings::get_account( $slot );
+		foreach ( HolzMailer_Settings::slots() as $slot ) {
+			$account = HolzMailer_Settings::get_account( $slot );
 			if ( null !== $account ) {
 				$chain[] = $account;
 			}
@@ -231,7 +231,7 @@ final class WoodMailer_Plugin {
 	 * @param string|null $slot Slot or null for normal operation.
 	 */
 	public static function force_slot( $slot ) {
-		self::$forced_slot = in_array( $slot, WoodMailer_Settings::slots(), true ) ? $slot : null;
+		self::$forced_slot = in_array( $slot, HolzMailer_Settings::slots(), true ) ? $slot : null;
 	}
 
 	/** @param array $report Report. */
