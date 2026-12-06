@@ -14,11 +14,11 @@ jobs:
 
       - name: Build plugin folder (respecting .distignore)
         run: |
-          mkdir -p build/smtp-mailer-with-fallback
-          rsync -a --exclude-from=.distignore ./ build/smtp-mailer-with-fallback/
+          mkdir -p build/woodmailer
+          rsync -a --exclude-from=.distignore ./ build/woodmailer/
 
       - name: Run Plugin Check
         uses: wordpress/plugin-check-action@v1
         with:
-          build-dir: build/smtp-mailer-with-fallback
-          slug: smtp-mailer-with-fallback
+          build-dir: build/woodmailer
+          slug: woodmailer

@@ -3,7 +3,7 @@
  * SMTP error diagnostics: transcript capture (redacted), error classification
  * with actionable hints, and a step-by-step connection test.
  *
- * @package SMTP_Mailer_With_Fallback
+ * @package WoodMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
  * - the message content (DATA ... "."),
  * - the plain password and its base64 encodings wherever they appear.
  */
-final class SMTP_Mailer_With_Fallback_Transcript {
+final class WoodMailer_Transcript {
 
 	const MAX_LINES = 150;
 
@@ -134,7 +134,7 @@ final class SMTP_Mailer_With_Fallback_Transcript {
 				$line = str_replace( $secret, '********', $line );
 			}
 		}
-		$line          = SMTP_Mailer_With_Fallback_Settings::truncate( wp_strip_all_tags( $line ), 400 );
+		$line          = WoodMailer_Settings::truncate( wp_strip_all_tags( $line ), 400 );
 		$this->lines[] = sprintf( '[%5.2fs] %s', microtime( true ) - $this->start, $line );
 	}
 
@@ -149,7 +149,7 @@ final class SMTP_Mailer_With_Fallback_Transcript {
 	}
 }
 
-final class SMTP_Mailer_With_Fallback_Diagnostics {
+final class WoodMailer_Diagnostics {
 
 	/**
 	 * Classify a failure.
@@ -203,7 +203,7 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 		if ( '' !== $connection && ( '' === $reply || preg_match( '/^Failed to connect to server:\s*\(0\)$/', $reply ) || 0 === strpos( $reply, 'Connection failed' ) ) ) {
 			$reply = $connection;
 		}
-		return SMTP_Mailer_With_Fallback_Settings::truncate( $reply, 400 );
+		return WoodMailer_Settings::truncate( $reply, 400 );
 	}
 
 	/**
@@ -307,133 +307,133 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 			case 'dns':
 				return array(
 					/* translators: %s: host name */
-					sprintf( __( 'The host name %s could not be resolved (DNS).', 'smtp-mailer-with-fallback' ), $host ),
-					__( 'Check the spelling of the SMTP host. If it is correct, the DNS resolver of the web server may be failing.', 'smtp-mailer-with-fallback' ),
+					sprintf( __( 'The host name %s could not be resolved (DNS).', 'woodmailer' ), $host ),
+					__( 'Check the spelling of the SMTP host. If it is correct, the DNS resolver of the web server may be failing.', 'woodmailer' ),
 				);
 			case 'unreachable':
 				return array(
 					/* translators: %s: host name */
-					sprintf( __( 'The host %s is not reachable (network unreachable / no route to host).', 'smtp-mailer-with-fallback' ), $host ),
-					__( 'Network or IPv6 problem on the web server. Try the IPv4 address of the server or ask your hosting provider.', 'smtp-mailer-with-fallback' ),
+					sprintf( __( 'The host %s is not reachable (network unreachable / no route to host).', 'woodmailer' ), $host ),
+					__( 'Network or IPv6 problem on the web server. Try the IPv4 address of the server or ask your hosting provider.', 'woodmailer' ),
 				);
 			case 'refused':
 				return array(
 					/* translators: 1: host, 2: port */
-					sprintf( __( 'The connection to %1$s on port %2$d was refused.', 'smtp-mailer-with-fallback' ), $host, $port ),
-					__( 'Nothing is listening on this port or a firewall actively rejects the connection. Check the port: usually 465 for SSL/TLS, 587 for STARTTLS.', 'smtp-mailer-with-fallback' ),
+					sprintf( __( 'The connection to %1$s on port %2$d was refused.', 'woodmailer' ), $host, $port ),
+					__( 'Nothing is listening on this port or a firewall actively rejects the connection. Check the port: usually 465 for SSL/TLS, 587 for STARTTLS.', 'woodmailer' ),
 				);
 			case 'timeout':
 				return array(
 					/* translators: 1: host, 2: port */
-					sprintf( __( 'No connection to %1$s on port %2$d within the timeout.', 'smtp-mailer-with-fallback' ), $host, $port ),
-					__( 'A firewall is probably blocking the connection. Many hosting providers block outgoing connections on ports 25, 465 or 587; ask your hosting provider. Also check host and port.', 'smtp-mailer-with-fallback' ),
+					sprintf( __( 'No connection to %1$s on port %2$d within the timeout.', 'woodmailer' ), $host, $port ),
+					__( 'A firewall is probably blocking the connection. Many hosting providers block outgoing connections on ports 25, 465 or 587; ask your hosting provider. Also check host and port.', 'woodmailer' ),
 				);
 			case 'greeting_timeout':
 				return array(
-					__( 'The connection was established, but the server did not send an SMTP greeting.', 'smtp-mailer-with-fallback' ),
-					__( 'This usually happens when STARTTLS or no encryption is selected for a port that expects implicit SSL/TLS (typically 465). Select "SSL/TLS" or use port 587.', 'smtp-mailer-with-fallback' ),
+					__( 'The connection was established, but the server did not send an SMTP greeting.', 'woodmailer' ),
+					__( 'This usually happens when STARTTLS or no encryption is selected for a port that expects implicit SSL/TLS (typically 465). Select "SSL/TLS" or use port 587.', 'woodmailer' ),
 				);
 			case 'no_greeting':
 				return array(
-					__( 'The connection was established, but the server did not send an SMTP greeting.', 'smtp-mailer-with-fallback' ),
-					__( 'The service on this port may not be an SMTP server, or it is overloaded. Check host and port.', 'smtp-mailer-with-fallback' ),
+					__( 'The connection was established, but the server did not send an SMTP greeting.', 'woodmailer' ),
+					__( 'The service on this port may not be an SMTP server, or it is overloaded. Check host and port.', 'woodmailer' ),
 				);
 			case 'server_timeout':
 				return array(
-					__( 'The server stopped responding during the SMTP dialogue.', 'smtp-mailer-with-fallback' ),
-					__( 'The server is overloaded or a firewall interrupts the connection. Try a longer timeout or try again later.', 'smtp-mailer-with-fallback' ),
+					__( 'The server stopped responding during the SMTP dialogue.', 'woodmailer' ),
+					__( 'The server is overloaded or a firewall interrupts the connection. Try a longer timeout or try again later.', 'woodmailer' ),
 				);
 			case 'tls_mismatch':
 				return array(
-					__( 'The TLS handshake failed because the server does not speak TLS directly on this port.', 'smtp-mailer-with-fallback' ),
-					__( '"SSL/TLS" (implicit) is probably selected for a port that expects STARTTLS or no encryption (typically 587 or 25). Select "STARTTLS" or use port 465.', 'smtp-mailer-with-fallback' ),
+					__( 'The TLS handshake failed because the server does not speak TLS directly on this port.', 'woodmailer' ),
+					__( '"SSL/TLS" (implicit) is probably selected for a port that expects STARTTLS or no encryption (typically 587 or 25). Select "STARTTLS" or use port 465.', 'woodmailer' ),
 				);
 			case 'cert_expired':
 				return array(
-					__( 'The TLS certificate of the server has expired.', 'smtp-mailer-with-fallback' ),
-					__( 'The operator of the mail server must renew the certificate. Until then, use another host name of the provider if available.', 'smtp-mailer-with-fallback' ),
+					__( 'The TLS certificate of the server has expired.', 'woodmailer' ),
+					__( 'The operator of the mail server must renew the certificate. Until then, use another host name of the provider if available.', 'woodmailer' ),
 				);
 			case 'cert_name':
 				return array(
 					/* translators: %s: host name */
-					sprintf( __( 'The TLS certificate of the server is not valid for the host name %s.', 'smtp-mailer-with-fallback' ), $host ),
-					__( 'Use the host name the certificate was issued for (the connection test shows it), usually the official mail server name of your provider instead of your own domain or an IP address.', 'smtp-mailer-with-fallback' ),
+					sprintf( __( 'The TLS certificate of the server is not valid for the host name %s.', 'woodmailer' ), $host ),
+					__( 'Use the host name the certificate was issued for (the connection test shows it), usually the official mail server name of your provider instead of your own domain or an IP address.', 'woodmailer' ),
 				);
 			case 'cert_self_signed':
 				return array(
-					__( 'The TLS certificate of the server is self-signed or issued by an unknown certificate authority.', 'smtp-mailer-with-fallback' ),
-					__( 'Use the host name documented by your provider, which normally has a valid certificate. Disabling certificate verification is deliberately not supported because it would expose the password.', 'smtp-mailer-with-fallback' ),
+					__( 'The TLS certificate of the server is self-signed or issued by an unknown certificate authority.', 'woodmailer' ),
+					__( 'Use the host name documented by your provider, which normally has a valid certificate. Disabling certificate verification is deliberately not supported because it would expose the password.', 'woodmailer' ),
 				);
 			case 'cert_generic':
 				return array(
-					__( 'The TLS certificate of the server could not be verified.', 'smtp-mailer-with-fallback' ),
-					__( 'Check the host name and whether the CA certificates of the web server are up to date. The connection test shows details about the certificate.', 'smtp-mailer-with-fallback' ),
+					__( 'The TLS certificate of the server could not be verified.', 'woodmailer' ),
+					__( 'Check the host name and whether the CA certificates of the web server are up to date. The connection test shows details about the certificate.', 'woodmailer' ),
 				);
 			case 'starttls_unsupported':
 				return array(
-					__( 'The server does not support STARTTLS on this port.', 'smtp-mailer-with-fallback' ),
-					__( 'Select "SSL/TLS" with port 465 or ask your provider for the correct settings.', 'smtp-mailer-with-fallback' ),
+					__( 'The server does not support STARTTLS on this port.', 'woodmailer' ),
+					__( 'Select "SSL/TLS" with port 465 or ask your provider for the correct settings.', 'woodmailer' ),
 				);
 			case 'tls_generic':
 				return array(
-					__( 'The encrypted connection (TLS) could not be established.', 'smtp-mailer-with-fallback' ),
-					__( 'Check encryption and port. The technical details contain the OpenSSL error message.', 'smtp-mailer-with-fallback' ),
+					__( 'The encrypted connection (TLS) could not be established.', 'woodmailer' ),
+					__( 'Check encryption and port. The technical details contain the OpenSSL error message.', 'woodmailer' ),
 				);
 			case 'auth_app_password':
 				return array(
-					__( 'The server requires an app-specific password.', 'smtp-mailer-with-fallback' ),
-					__( 'Create an app password in your mail account (needed with two-factor authentication) and enter it here.', 'smtp-mailer-with-fallback' ),
+					__( 'The server requires an app-specific password.', 'woodmailer' ),
+					__( 'Create an app password in your mail account (needed with two-factor authentication) and enter it here.', 'woodmailer' ),
 				);
 			case 'auth_encryption_required':
 				return array(
-					__( 'The server only allows login over an encrypted connection.', 'smtp-mailer-with-fallback' ),
-					__( 'Select "STARTTLS" (port 587) or "SSL/TLS" (port 465).', 'smtp-mailer-with-fallback' ),
+					__( 'The server only allows login over an encrypted connection.', 'woodmailer' ),
+					__( 'Select "STARTTLS" (port 587) or "SSL/TLS" (port 465).', 'woodmailer' ),
 				);
 			case 'auth_no_methods':
 				return array(
-					__( 'The server offers no supported login method.', 'smtp-mailer-with-fallback' ),
-					__( 'Many servers only offer login after encryption has been established. Select "STARTTLS" or "SSL/TLS".', 'smtp-mailer-with-fallback' ),
+					__( 'The server offers no supported login method.', 'woodmailer' ),
+					__( 'Many servers only offer login after encryption has been established. Select "STARTTLS" or "SSL/TLS".', 'woodmailer' ),
 				);
 			case 'auth_failed':
 				return array(
-					__( 'Login failed: the server rejected the username or password.', 'smtp-mailer-with-fallback' ),
-					__( 'Check the username (often the full email address) and the password. With two-factor authentication (e.g. Google, Microsoft 365) an app password is usually required; with Microsoft 365, SMTP AUTH must also be enabled for the mailbox.', 'smtp-mailer-with-fallback' ),
+					__( 'Login failed: the server rejected the username or password.', 'woodmailer' ),
+					__( 'Check the username (often the full email address) and the password. With two-factor authentication (e.g. Google, Microsoft 365) an app password is usually required; with Microsoft 365, SMTP AUTH must also be enabled for the mailbox.', 'woodmailer' ),
 				);
 			case 'relay_denied':
 				return array(
-					__( 'The server refuses to accept the email (relaying denied or login required).', 'smtp-mailer-with-fallback' ),
-					__( 'Enter username and password for this account, or check that the account is allowed to send emails.', 'smtp-mailer-with-fallback' ),
+					__( 'The server refuses to accept the email (relaying denied or login required).', 'woodmailer' ),
+					__( 'Enter username and password for this account, or check that the account is allowed to send emails.', 'woodmailer' ),
 				);
 			case 'rate_limited':
 				return array(
-					__( 'The server temporarily refuses emails (sending limit or temporary error).', 'smtp-mailer-with-fallback' ),
-					__( 'A sending limit may have been reached or the server has a temporary problem. Try again later or check the limits of your mail plan.', 'smtp-mailer-with-fallback' ),
+					__( 'The server temporarily refuses emails (sending limit or temporary error).', 'woodmailer' ),
+					__( 'A sending limit may have been reached or the server has a temporary problem. Try again later or check the limits of your mail plan.', 'woodmailer' ),
 				);
 			case 'sender_rejected':
 				return array(
-					__( 'The server rejected the sender address.', 'smtp-mailer-with-fallback' ),
-					__( 'Most SMTP servers only accept the address of the account (or its aliases) as sender. Adjust the From address of this account.', 'smtp-mailer-with-fallback' ),
+					__( 'The server rejected the sender address.', 'woodmailer' ),
+					__( 'Most SMTP servers only accept the address of the account (or its aliases) as sender. Adjust the From address of this account.', 'woodmailer' ),
 				);
 			case 'recipient_rejected':
 				return array(
-					__( 'The server rejected the recipient address.', 'smtp-mailer-with-fallback' ),
-					__( 'Check the recipient address. Some servers only deliver to their own mailboxes without login.', 'smtp-mailer-with-fallback' ),
+					__( 'The server rejected the recipient address.', 'woodmailer' ),
+					__( 'Check the recipient address. Some servers only deliver to their own mailboxes without login.', 'woodmailer' ),
 				);
 			case 'data_rejected':
 				return array(
-					__( 'The server rejected the message.', 'smtp-mailer-with-fallback' ),
-					__( 'Possible causes: spam filter, message too large or sending limit exceeded. See the server response.', 'smtp-mailer-with-fallback' ),
+					__( 'The server rejected the message.', 'woodmailer' ),
+					__( 'Possible causes: spam filter, message too large or sending limit exceeded. See the server response.', 'woodmailer' ),
 				);
 			case 'connect_generic':
 				return array(
 					/* translators: 1: host, 2: port */
-					sprintf( __( 'Could not connect to %1$s on port %2$d.', 'smtp-mailer-with-fallback' ), $host, $port ),
-					__( 'Check host, port and encryption. Run the connection test for a step-by-step analysis.', 'smtp-mailer-with-fallback' ),
+					sprintf( __( 'Could not connect to %1$s on port %2$d.', 'woodmailer' ), $host, $port ),
+					__( 'Check host, port and encryption. Run the connection test for a step-by-step analysis.', 'woodmailer' ),
 				);
 			default:
 				return array(
-					__( 'Sending failed.', 'smtp-mailer-with-fallback' ),
-					__( 'See the server response and the technical details. The connection test can help to narrow down the problem.', 'smtp-mailer-with-fallback' ),
+					__( 'Sending failed.', 'woodmailer' ),
+					__( 'See the server response and the technical details. The connection test can help to narrow down the problem.', 'woodmailer' ),
 				);
 		}
 	}
@@ -456,7 +456,7 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 		$host       = trim( $account['host'], '[]' );
 		$port       = (int) $account['port'];
 		$enc        = $account['encryption'];
-		$transcript = new SMTP_Mailer_With_Fallback_Transcript( $account['username'], $account['password'] );
+		$transcript = new WoodMailer_Transcript( $account['username'], $account['password'] );
 		$result     = array(
 			'ok'         => false,
 			'steps'      => array(),
@@ -465,14 +465,14 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 		);
 
 		if ( ! empty( $account['password_error'] ) ) {
-			$steps[] = self::step( 'fail', __( 'Password', 'smtp-mailer-with-fallback' ), __( 'The stored password could not be decrypted. Please enter it again.', 'smtp-mailer-with-fallback' ) );
+			$steps[] = self::step( 'fail', __( 'Password', 'woodmailer' ), __( 'The stored password could not be decrypted. Please enter it again.', 'woodmailer' ) );
 			$result['steps'] = $steps;
 			return $result;
 		}
 
 		// 1. DNS.
 		if ( filter_var( $host, FILTER_VALIDATE_IP ) ) {
-			$steps[] = self::step( 'info', __( 'DNS', 'smtp-mailer-with-fallback' ), __( 'IP address, no DNS lookup needed.', 'smtp-mailer-with-fallback' ) );
+			$steps[] = self::step( 'info', __( 'DNS', 'woodmailer' ), __( 'IP address, no DNS lookup needed.', 'woodmailer' ) );
 		} else {
 			$t0   = microtime( true );
 			$ipv4 = gethostbynamel( $host );
@@ -488,16 +488,16 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 			}
 			$ips = array_values( array_filter( array_merge( $ipv4, $ipv6 ) ) );
 			if ( empty( $ips ) ) {
-				$steps[]             = self::step( 'fail', __( 'DNS', 'smtp-mailer-with-fallback' ), sprintf( /* translators: %s: host */ __( '%s could not be resolved.', 'smtp-mailer-with-fallback' ), $host ) );
+				$steps[]             = self::step( 'fail', __( 'DNS', 'woodmailer' ), sprintf( /* translators: %s: host */ __( '%s could not be resolved.', 'woodmailer' ), $host ) );
 				$result['steps']     = $steps;
 				$result['diagnosis'] = self::analyze( 'php_network_getaddresses: getaddrinfo failed', '', $account );
 				return $result;
 			}
-			$steps[] = self::step( 'ok', __( 'DNS', 'smtp-mailer-with-fallback' ), sprintf( /* translators: 1: host, 2: IP list, 3: milliseconds */ __( '%1$s resolves to %2$s (%3$d ms).', 'smtp-mailer-with-fallback' ), $host, implode( ', ', array_slice( $ips, 0, 6 ) ), (int) round( ( microtime( true ) - $t0 ) * 1000 ) ) );
+			$steps[] = self::step( 'ok', __( 'DNS', 'woodmailer' ), sprintf( /* translators: 1: host, 2: IP list, 3: milliseconds */ __( '%1$s resolves to %2$s (%3$d ms).', 'woodmailer' ), $host, implode( ', ', array_slice( $ips, 0, 6 ) ), (int) round( ( microtime( true ) - $t0 ) * 1000 ) ) );
 		}
 
 		// 2. Connect (+ implicit TLS) and greeting.
-		$smtp              = new SMTP_Mailer_With_Fallback_SMTP_Probe();
+		$smtp              = new WoodMailer_SMTP_Probe();
 		$smtp->do_debug    = PHPMailer\PHPMailer\SMTP::DEBUG_CONNECTION;
 		$smtp->Debugoutput = array( $transcript, 'capture' );
 		$smtp->Timeout     = (int) $account['timeout'];
@@ -515,17 +515,17 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 		$ms                = (int) round( ( microtime( true ) - $t0 ) * 1000 );
 
 		if ( ! $connected ) {
-			$label = 'ssl' === $enc ? __( 'Connection and TLS handshake', 'smtp-mailer-with-fallback' ) : __( 'Connection', 'smtp-mailer-with-fallback' );
+			$label = 'ssl' === $enc ? __( 'Connection and TLS handshake', 'woodmailer' ) : __( 'Connection', 'woodmailer' );
 			$steps[] = self::step( 'fail', $label, self::server_reply( $transcript->text() ) );
 			return self::finish_failed( $result, $steps, $transcript, $account, $smtp );
 		}
 		$steps[] = self::step(
 			'ok',
-			'ssl' === $enc ? __( 'Connection and TLS handshake', 'smtp-mailer-with-fallback' ) : __( 'Connection', 'smtp-mailer-with-fallback' ),
-			sprintf( /* translators: 1: host, 2: port, 3: ms */ __( 'Connected to %1$s:%2$d (%3$d ms).', 'smtp-mailer-with-fallback' ), $host, $port, $ms )
+			'ssl' === $enc ? __( 'Connection and TLS handshake', 'woodmailer' ) : __( 'Connection', 'woodmailer' ),
+			sprintf( /* translators: 1: host, 2: port, 3: ms */ __( 'Connected to %1$s:%2$d (%3$d ms).', 'woodmailer' ), $host, $port, $ms )
 		);
 		$greeting = $smtp->getLastReply();
-		$steps[]  = self::step( 'ok', __( 'Server greeting', 'smtp-mailer-with-fallback' ), trim( $greeting ) );
+		$steps[]  = self::step( 'ok', __( 'Server greeting', 'woodmailer' ), trim( $greeting ) );
 
 		// 3. EHLO.
 		$helo = wp_parse_url( home_url(), PHP_URL_HOST );
@@ -539,7 +539,7 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 		// 4. STARTTLS.
 		if ( 'tls' === $enc ) {
 			if ( ! $smtp->getServerExt( 'STARTTLS' ) ) {
-				$steps[] = self::step( 'fail', 'STARTTLS', __( 'The server does not offer STARTTLS.', 'smtp-mailer-with-fallback' ) );
+				$steps[] = self::step( 'fail', 'STARTTLS', __( 'The server does not offer STARTTLS.', 'woodmailer' ) );
 				return self::finish_failed( $result, $steps, $transcript, $account, $smtp, 'STARTTLS command failed' );
 			}
 			if ( ! $smtp->startTLS() ) {
@@ -550,42 +550,42 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 				$steps[] = self::step( 'fail', 'EHLO (TLS)', self::server_reply( $transcript->text() ) );
 				return self::finish_failed( $result, $steps, $transcript, $account, $smtp );
 			}
-			$steps[] = self::step( 'ok', 'STARTTLS', __( 'Encryption established.', 'smtp-mailer-with-fallback' ) . ' ' . self::capabilities( $smtp ) );
+			$steps[] = self::step( 'ok', 'STARTTLS', __( 'Encryption established.', 'woodmailer' ) . ' ' . self::capabilities( $smtp ) );
 		} elseif ( 'none' === $enc ) {
-			$steps[] = self::step( 'warn', __( 'Encryption', 'smtp-mailer-with-fallback' ), $smtp->getServerExt( 'STARTTLS' )
-				? __( 'No encryption selected, but the server offers STARTTLS. Select "STARTTLS" so the password is not transmitted in plain text.', 'smtp-mailer-with-fallback' )
-				: __( 'The connection is not encrypted.', 'smtp-mailer-with-fallback' ) );
+			$steps[] = self::step( 'warn', __( 'Encryption', 'woodmailer' ), $smtp->getServerExt( 'STARTTLS' )
+				? __( 'No encryption selected, but the server offers STARTTLS. Select "STARTTLS" so the password is not transmitted in plain text.', 'woodmailer' )
+				: __( 'The connection is not encrypted.', 'woodmailer' ) );
 		}
 
 		// 5. Certificate.
 		if ( 'none' !== $enc ) {
-			$cert = self::certificate_info( $smtp->smtp_mailer_with_fallback_peer_certificate() );
+			$cert = self::certificate_info( $smtp->woodmailer_peer_certificate() );
 			if ( null !== $cert ) {
 				$status  = $cert['days_left'] < 14 ? 'warn' : 'ok';
-				$steps[] = self::step( $status, __( 'Certificate', 'smtp-mailer-with-fallback' ), self::certificate_text( $cert ) );
+				$steps[] = self::step( $status, __( 'Certificate', 'woodmailer' ), self::certificate_text( $cert ) );
 			}
 		}
 
 		// 6. AUTH.
 		if ( '' !== $account['username'] ) {
 			if ( ! $smtp->authenticate( $account['username'], $account['password'] ) ) {
-				$steps[] = self::step( 'fail', __( 'Login', 'smtp-mailer-with-fallback' ), self::server_reply( $transcript->text() ) );
+				$steps[] = self::step( 'fail', __( 'Login', 'woodmailer' ), self::server_reply( $transcript->text() ) );
 				return self::finish_failed( $result, $steps, $transcript, $account, $smtp );
 			}
-			$steps[] = self::step( 'ok', __( 'Login', 'smtp-mailer-with-fallback' ), sprintf( /* translators: %s: username */ __( 'Logged in as %s.', 'smtp-mailer-with-fallback' ), $account['username'] ) );
+			$steps[] = self::step( 'ok', __( 'Login', 'woodmailer' ), sprintf( /* translators: %s: username */ __( 'Logged in as %s.', 'woodmailer' ), $account['username'] ) );
 		} else {
-			$steps[] = self::step( 'info', __( 'Login', 'smtp-mailer-with-fallback' ), __( 'No username configured, login skipped.', 'smtp-mailer-with-fallback' ) );
+			$steps[] = self::step( 'info', __( 'Login', 'woodmailer' ), __( 'No username configured, login skipped.', 'woodmailer' ) );
 		}
 
 		// 7. Sender check without sending.
 		$from = '' !== $account['from_email'] ? $account['from_email'] : '';
 		if ( '' !== $from ) {
 			if ( ! $smtp->mail( $from ) ) {
-				$steps[] = self::step( 'fail', __( 'Sender address', 'smtp-mailer-with-fallback' ), self::server_reply( $transcript->text() ) );
+				$steps[] = self::step( 'fail', __( 'Sender address', 'woodmailer' ), self::server_reply( $transcript->text() ) );
 				return self::finish_failed( $result, $steps, $transcript, $account, $smtp );
 			}
 			$smtp->reset();
-			$steps[] = self::step( 'ok', __( 'Sender address', 'smtp-mailer-with-fallback' ), sprintf( /* translators: %s: email */ __( 'The server accepts %s as sender (no email was sent).', 'smtp-mailer-with-fallback' ), $from ) );
+			$steps[] = self::step( 'ok', __( 'Sender address', 'woodmailer' ), sprintf( /* translators: %s: email */ __( 'The server accepts %s as sender (no email was sent).', 'woodmailer' ), $from ) );
 		}
 
 		$smtp->quit();
@@ -600,9 +600,9 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 	/**
 	 * @param array                      $result     Result.
 	 * @param array                      $steps      Steps.
-	 * @param SMTP_Mailer_With_Fallback_Transcript  $transcript Transcript.
+	 * @param WoodMailer_Transcript  $transcript Transcript.
 	 * @param array                      $account    Account.
-	 * @param SMTP_Mailer_With_Fallback_SMTP_Probe  $smtp       SMTP.
+	 * @param WoodMailer_SMTP_Probe  $smtp       SMTP.
 	 * @param string                     $error      Extra error text.
 	 * @return array
 	 */
@@ -625,7 +625,7 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 		if ( 0 === strpos( $diagnosis['category'], 'cert_' ) ) {
 			$cert = self::certificate_info( self::fetch_unverified_certificate( $account ) );
 			if ( null !== $cert ) {
-				$steps[] = self::step( 'warn', __( 'Certificate (not trusted)', 'smtp-mailer-with-fallback' ), self::certificate_text( $cert ) );
+				$steps[] = self::step( 'warn', __( 'Certificate (not trusted)', 'woodmailer' ), self::certificate_text( $cert ) );
 				// Refine the diagnosis with what the certificate shows.
 				$marker = '';
 				if ( $cert['days_left'] < 0 ) {
@@ -675,16 +675,16 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 	}
 
 	/**
-	 * @param SMTP_Mailer_With_Fallback_SMTP_Probe $smtp SMTP.
+	 * @param WoodMailer_SMTP_Probe $smtp SMTP.
 	 * @return string
 	 */
 	private static function capabilities( $smtp ) {
 		$ext   = (array) $smtp->getServerExtList();
 		$parts = array();
-		$parts[] = 'STARTTLS: ' . ( isset( $ext['STARTTLS'] ) ? __( 'yes', 'smtp-mailer-with-fallback' ) : __( 'no', 'smtp-mailer-with-fallback' ) );
-		$parts[] = 'AUTH: ' . ( isset( $ext['AUTH'] ) && is_array( $ext['AUTH'] ) ? implode( ' ', $ext['AUTH'] ) : __( 'not offered', 'smtp-mailer-with-fallback' ) );
+		$parts[] = 'STARTTLS: ' . ( isset( $ext['STARTTLS'] ) ? __( 'yes', 'woodmailer' ) : __( 'no', 'woodmailer' ) );
+		$parts[] = 'AUTH: ' . ( isset( $ext['AUTH'] ) && is_array( $ext['AUTH'] ) ? implode( ' ', $ext['AUTH'] ) : __( 'not offered', 'woodmailer' ) );
 		if ( isset( $ext['SIZE'] ) && is_string( $ext['SIZE'] ) && ctype_digit( $ext['SIZE'] ) && (int) $ext['SIZE'] > 0 ) {
-			$parts[] = sprintf( /* translators: %s: size in MB */ __( 'max. size: %s MB', 'smtp-mailer-with-fallback' ), number_format_i18n( (int) $ext['SIZE'] / 1048576, 1 ) );
+			$parts[] = sprintf( /* translators: %s: size in MB */ __( 'max. size: %s MB', 'woodmailer' ), number_format_i18n( (int) $ext['SIZE'] / 1048576, 1 ) );
 		}
 		return implode( ' · ', $parts );
 	}
@@ -737,19 +737,19 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 	private static function certificate_text( array $cert ) {
 		$text = sprintf(
 			/* translators: 1: host names, 2: issuer, 3: date */
-			__( 'Issued for: %1$s · Issuer: %2$s · Valid until: %3$s', 'smtp-mailer-with-fallback' ),
+			__( 'Issued for: %1$s · Issuer: %2$s · Valid until: %3$s', 'woodmailer' ),
 			implode( ', ', $cert['names'] ),
 			'' !== $cert['issuer'] ? $cert['issuer'] : '?',
 			$cert['valid_to'] ? wp_date( get_option( 'date_format' ), $cert['valid_to'] ) : '?'
 		);
 		if ( $cert['self_signed'] ) {
-			$text .= ' · ' . __( 'self-signed', 'smtp-mailer-with-fallback' );
+			$text .= ' · ' . __( 'self-signed', 'woodmailer' );
 		}
 		if ( $cert['days_left'] < 0 ) {
-			$text .= ' · ' . __( 'EXPIRED', 'smtp-mailer-with-fallback' );
+			$text .= ' · ' . __( 'EXPIRED', 'woodmailer' );
 		} elseif ( $cert['days_left'] < 14 ) {
 			/* translators: %d: days */
-			$text .= ' · ' . sprintf( __( 'expires in %d days', 'smtp-mailer-with-fallback' ), $cert['days_left'] );
+			$text .= ' · ' . sprintf( __( 'expires in %d days', 'woodmailer' ), $cert['days_left'] );
 		}
 		return $text;
 	}
@@ -761,7 +761,7 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 	 * @return mixed|null
 	 */
 	private static function fetch_unverified_certificate( array $account ) {
-		$smtp          = new SMTP_Mailer_With_Fallback_SMTP_Probe();
+		$smtp          = new WoodMailer_SMTP_Probe();
 		$smtp->Timeout = (int) $account['timeout'];
 		$smtp->Timelimit = (int) $account['timeout'];
 		$options       = array(
@@ -777,10 +777,10 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 		if ( $smtp->connect( $prefix . $account['host'], (int) $account['port'], (int) $account['timeout'], $options ) ) {
 			if ( 'tls' === $account['encryption'] ) {
 				if ( $smtp->hello( 'localhost' ) && $smtp->startTLS() ) {
-					$cert = $smtp->smtp_mailer_with_fallback_peer_certificate();
+					$cert = $smtp->woodmailer_peer_certificate();
 				}
 			} else {
-				$cert = $smtp->smtp_mailer_with_fallback_peer_certificate();
+				$cert = $smtp->woodmailer_peer_certificate();
 			}
 			$smtp->quit();
 		}
@@ -798,7 +798,7 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 		return array(
 			'status' => $status,
 			'label'  => $label,
-			'detail' => SMTP_Mailer_With_Fallback_Settings::truncate( wp_strip_all_tags( (string) $detail ), 500 ),
+			'detail' => WoodMailer_Settings::truncate( wp_strip_all_tags( (string) $detail ), 500 ),
 		);
 	}
 
@@ -809,8 +809,8 @@ final class SMTP_Mailer_With_Fallback_Diagnostics {
 			require_once ABSPATH . WPINC . '/PHPMailer/SMTP.php';
 			require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
 		}
-		if ( ! class_exists( 'SMTP_Mailer_With_Fallback_SMTP_Probe', false ) ) {
-			require_once SMTP_MAILER_WITH_FALLBACK_DIR . 'includes/class-smtp-mailer-with-fallback-smtp-probe.php';
+		if ( ! class_exists( 'WoodMailer_SMTP_Probe', false ) ) {
+			require_once WOODMAILER_DIR . 'includes/class-woodmailer-smtp-probe.php';
 		}
 	}
 }

@@ -7,16 +7,16 @@
  * with the message currently being sent nor triggers filters, hooks or
  * another failover.
  *
- * @package SMTP_Mailer_With_Fallback
+ * @package WoodMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class SMTP_Mailer_With_Fallback_Notifier {
+final class WoodMailer_Notifier {
 
-	const STATE_OPTION = 'smtp_mailer_with_fallback_notify_state';
+	const STATE_OPTION = 'woodmailer_notify_state';
 
 	/**
 	 * Notify the administrators about a failover, respecting the throttle interval.
@@ -26,19 +26,19 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 	 * @return array{sent:bool,recipients:int,reason:string}
 	 */
 	public static function maybe_notify( array $report, $is_test = false ) {
-		$settings = SMTP_Mailer_With_Fallback_Settings::get_notify_settings();
+		$settings = WoodMailer_Settings::get_notify_settings();
 		if ( empty( $settings['enabled'] ) ) {
-			return self::result( false, 0, __( 'Notifications are disabled.', 'smtp-mailer-with-fallback' ) );
+			return self::result( false, 0, __( 'Notifications are disabled.', 'woodmailer' ) );
 		}
 
-		$fallback = SMTP_Mailer_With_Fallback_Settings::get_account( SMTP_Mailer_With_Fallback_Settings::SLOT_FALLBACK );
+		$fallback = WoodMailer_Settings::get_account( WoodMailer_Settings::SLOT_FALLBACK );
 		if ( null === $fallback || ! empty( $fallback['password_error'] ) ) {
-			return self::result( false, 0, __( 'The fallback account is not available.', 'smtp-mailer-with-fallback' ) );
+			return self::result( false, 0, __( 'The fallback account is not available.', 'woodmailer' ) );
 		}
 
 		$recipients = self::recipients();
 		if ( empty( $recipients ) ) {
-			return self::result( false, 0, __( 'No administrator with a valid email address found.', 'smtp-mailer-with-fallback' ) );
+			return self::result( false, 0, __( 'No administrator with a valid email address found.', 'woodmailer' ) );
 		}
 
 		// Throttle: at most one notification per interval; count suppressed failovers.
@@ -48,15 +48,15 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 		if ( ! $is_test && $interval > 0 && $state['last_sent'] > 0 && ( time() - $state['last_sent'] ) < $interval ) {
 			$state['suppressed'] = $suppressed + 1;
 			self::save_state( $state );
-			return self::result( false, 0, __( 'Throttled: a notification was already sent recently.', 'smtp-mailer-with-fallback' ) );
+			return self::result( false, 0, __( 'Throttled: a notification was already sent recently.', 'woodmailer' ) );
 		}
 
 		$error = self::send( $fallback, $recipients, $report, $is_test ? 0 : $suppressed, (int) $settings['interval'] );
 		if ( '' !== $error ) {
-			SMTP_Mailer_With_Fallback_Settings::log_event(
+			WoodMailer_Settings::log_event(
 				'failure',
 				/* translators: %s: error message */
-				sprintf( __( 'The admin notification about the fallback could not be sent: %s', 'smtp-mailer-with-fallback' ), $error )
+				sprintf( __( 'The admin notification about the fallback could not be sent: %s', 'woodmailer' ), $error )
 			);
 			return self::result( false, 0, $error );
 		}
@@ -69,10 +69,10 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 				)
 			);
 		}
-		SMTP_Mailer_With_Fallback_Settings::log_event(
+		WoodMailer_Settings::log_event(
 			'notice',
 			/* translators: %d: number of recipients */
-			sprintf( _n( 'Admin notification about the fallback sent to %d recipient.', 'Admin notification about the fallback sent to %d recipients.', count( $recipients ), 'smtp-mailer-with-fallback' ), count( $recipients ) )
+			sprintf( _n( 'Admin notification about the fallback sent to %d recipient.', 'Admin notification about the fallback sent to %d recipients.', count( $recipients ), 'woodmailer' ), count( $recipients ) )
 		);
 		return self::result( true, count( $recipients ), '' );
 	}
@@ -84,7 +84,7 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 	 */
 	public static function recipients() {
 		$emails = array();
-		if ( SMTP_Mailer_With_Fallback_Settings::is_network_mode() ) {
+		if ( WoodMailer_Settings::is_network_mode() ) {
 			foreach ( (array) get_super_admins() as $login ) {
 				$user = get_user_by( 'login', $login );
 				if ( $user ) {
@@ -109,11 +109,11 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 		 *
 		 * @param string[] $emails Email addresses.
 		 */
-		$emails = (array) apply_filters( 'smtp_mailer_with_fallback_notification_recipients', $emails );
+		$emails = (array) apply_filters( 'woodmailer_notification_recipients', $emails );
 
 		$valid = array();
 		foreach ( $emails as $email ) {
-			$email = SMTP_Mailer_With_Fallback_Settings::sanitize_email_value( (string) $email );
+			$email = WoodMailer_Settings::sanitize_email_value( (string) $email );
 			if ( '' !== $email ) {
 				$valid[ strtolower( $email ) ] = $email;
 			}
@@ -140,11 +140,11 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 			restore_previous_locale();
 		}
 
-		$mailer = new SMTP_Mailer_With_Fallback_Mailer_Base( true );
+		$mailer = new WoodMailer_Mailer_Base( true );
 		$error  = '';
 		try {
 			$mailer->CharSet = 'UTF-8';
-			SMTP_Mailer_With_Fallback_Plugin::apply_account( $mailer, $fallback, true );
+			WoodMailer_Plugin::apply_account( $mailer, $fallback, true );
 			if ( '' === $fallback['from_email'] ) {
 				$mailer->setFrom( self::default_from(), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), false );
 			}
@@ -161,7 +161,7 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 				$mailer->send();
 			}
 		} catch ( \Throwable $e ) {
-			$error = SMTP_Mailer_With_Fallback_Settings::truncate( wp_strip_all_tags( $e->getMessage() ), 300 );
+			$error = WoodMailer_Settings::truncate( wp_strip_all_tags( $e->getMessage() ), 300 );
 			if ( '' !== $fallback['password'] && strlen( $fallback['password'] ) >= 4 ) {
 				$error = str_replace( $fallback['password'], '********', $error );
 			}
@@ -175,7 +175,7 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 	/** @return string */
 	private static function subject() {
 		/* translators: %s: site name */
-		return sprintf( __( '[%s] SMTP: the fallback account was used', 'smtp-mailer-with-fallback' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
+		return sprintf( __( '[%s] SMTP: the fallback account was used', 'woodmailer' ), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ) );
 	}
 
 	/**
@@ -186,53 +186,53 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 	 */
 	private static function body( array $report, $suppressed, $interval ) {
 		$primary = isset( $report[0] ) ? $report[0] : array();
-		$account = SMTP_Mailer_With_Fallback_Settings::get_account( SMTP_Mailer_With_Fallback_Settings::SLOT_PRIMARY );
-		$na      = __( '(none)', 'smtp-mailer-with-fallback' );
+		$account = WoodMailer_Settings::get_account( WoodMailer_Settings::SLOT_PRIMARY );
+		$na      = __( '(none)', 'woodmailer' );
 
 		$lines   = array();
-		$lines[] = __( 'The primary SMTP account could not send an email. The email was delivered through the fallback SMTP account instead.', 'smtp-mailer-with-fallback' );
+		$lines[] = __( 'The primary SMTP account could not send an email. The email was delivered through the fallback SMTP account instead.', 'woodmailer' );
 		$lines[] = '';
 		/* translators: %s: site URL */
-		$lines[] = sprintf( __( 'Website: %s', 'smtp-mailer-with-fallback' ), SMTP_Mailer_With_Fallback_Settings::is_network_mode() ? network_home_url() : home_url() );
+		$lines[] = sprintf( __( 'Website: %s', 'woodmailer' ), WoodMailer_Settings::is_network_mode() ? network_home_url() : home_url() );
 		/* translators: %s: date and time */
-		$lines[] = sprintf( __( 'Time: %s', 'smtp-mailer-with-fallback' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
+		$lines[] = sprintf( __( 'Time: %s', 'woodmailer' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) );
 		if ( null !== $account ) {
 			/* translators: 1: host, 2: port, 3: encryption */
-			$lines[] = sprintf( __( 'Primary account: %1$s:%2$d (encryption: %3$s)', 'smtp-mailer-with-fallback' ), trim( $account['host'], '[]' ), (int) $account['port'], strtoupper( $account['encryption'] ) );
+			$lines[] = sprintf( __( 'Primary account: %1$s:%2$d (encryption: %3$s)', 'woodmailer' ), trim( $account['host'], '[]' ), (int) $account['port'], strtoupper( $account['encryption'] ) );
 		}
 		$lines[] = '';
-		$lines[] = __( 'Error details of the primary account', 'smtp-mailer-with-fallback' );
+		$lines[] = __( 'Error details of the primary account', 'woodmailer' );
 		$lines[] = '----------------------------------------';
 		/* translators: %s: cause */
-		$lines[] = sprintf( __( 'Cause: %s', 'smtp-mailer-with-fallback' ), ! empty( $primary['summary'] ) ? $primary['summary'] : ( ! empty( $primary['error'] ) ? $primary['error'] : $na ) );
+		$lines[] = sprintf( __( 'Cause: %s', 'woodmailer' ), ! empty( $primary['summary'] ) ? $primary['summary'] : ( ! empty( $primary['error'] ) ? $primary['error'] : $na ) );
 		/* translators: %s: server response */
-		$lines[] = sprintf( __( 'Server response: %s', 'smtp-mailer-with-fallback' ), ! empty( $primary['server_reply'] ) ? $primary['server_reply'] : $na );
+		$lines[] = sprintf( __( 'Server response: %s', 'woodmailer' ), ! empty( $primary['server_reply'] ) ? $primary['server_reply'] : $na );
 		/* translators: %s: hint */
-		$lines[] = sprintf( __( 'What to check: %s', 'smtp-mailer-with-fallback' ), ! empty( $primary['hint'] ) ? $primary['hint'] : $na );
+		$lines[] = sprintf( __( 'What to check: %s', 'woodmailer' ), ! empty( $primary['hint'] ) ? $primary['hint'] : $na );
 		if ( ! empty( $primary['raw_error'] ) ) {
 			/* translators: %s: error message */
-			$lines[] = sprintf( __( 'Technical message: %s', 'smtp-mailer-with-fallback' ), $primary['raw_error'] );
+			$lines[] = sprintf( __( 'Technical message: %s', 'woodmailer' ), $primary['raw_error'] );
 		}
 		$lines[] = '';
 		if ( $suppressed > 0 ) {
 			/* translators: %d: count */
-			$lines[] = sprintf( _n( 'Since the last notification the fallback account was used %d more time.', 'Since the last notification the fallback account was used %d more times.', $suppressed, 'smtp-mailer-with-fallback' ), $suppressed );
+			$lines[] = sprintf( _n( 'Since the last notification the fallback account was used %d more time.', 'Since the last notification the fallback account was used %d more times.', $suppressed, 'woodmailer' ), $suppressed );
 		}
 		if ( $interval > 0 ) {
 			/* translators: %d: minutes */
-			$lines[] = sprintf( _n( 'Until the problem is fixed, you will be notified at most once every %d minute.', 'Until the problem is fixed, you will be notified at most once every %d minutes.', $interval, 'smtp-mailer-with-fallback' ), $interval );
+			$lines[] = sprintf( _n( 'Until the problem is fixed, you will be notified at most once every %d minute.', 'Until the problem is fixed, you will be notified at most once every %d minutes.', $interval, 'woodmailer' ), $interval );
 		}
 		/* translators: %s: URL */
-		$lines[] = sprintf( __( 'Settings, connection test and log: %s', 'smtp-mailer-with-fallback' ), self::settings_url() );
+		$lines[] = sprintf( __( 'Settings, connection test and log: %s', 'woodmailer' ), self::settings_url() );
 
 		return implode( "\n", $lines ) . "\n";
 	}
 
 	/** @return string */
 	private static function settings_url() {
-		return SMTP_Mailer_With_Fallback_Settings::is_network_mode()
-			? network_admin_url( 'settings.php?page=smtp-mailer-with-fallback' )
-			: admin_url( 'options-general.php?page=smtp-mailer-with-fallback' );
+		return WoodMailer_Settings::is_network_mode()
+			? network_admin_url( 'settings.php?page=woodmailer' )
+			: admin_url( 'options-general.php?page=woodmailer' );
 	}
 
 	/** @return string */
@@ -244,7 +244,7 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 
 	/** @return array{last_sent:int,suppressed:int} */
 	private static function get_state() {
-		$state = SMTP_Mailer_With_Fallback_Settings::is_network_mode() ? get_site_option( self::STATE_OPTION, array() ) : get_option( self::STATE_OPTION, array() );
+		$state = WoodMailer_Settings::is_network_mode() ? get_site_option( self::STATE_OPTION, array() ) : get_option( self::STATE_OPTION, array() );
 		$state = is_array( $state ) ? $state : array();
 		return array(
 			'last_sent'  => isset( $state['last_sent'] ) ? (int) $state['last_sent'] : 0,
@@ -254,7 +254,7 @@ final class SMTP_Mailer_With_Fallback_Notifier {
 
 	/** @param array $state State. */
 	private static function save_state( array $state ) {
-		if ( SMTP_Mailer_With_Fallback_Settings::is_network_mode() ) {
+		if ( WoodMailer_Settings::is_network_mode() ) {
 			update_site_option( self::STATE_OPTION, $state );
 		} elseif ( false === get_option( self::STATE_OPTION, false ) ) {
 			add_option( self::STATE_OPTION, $state, '', false );

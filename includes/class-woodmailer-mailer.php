@@ -4,25 +4,25 @@
  *
  * Loaded lazily, after WordPress' PHPMailer classes are available.
  *
- * @package SMTP_Mailer_With_Fallback
+ * @package WoodMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-use PHPMailer\PHPMailer\Exception as SMTP_Mailer_With_Fallback_PHPMailer_Exception;
+use PHPMailer\PHPMailer\Exception as WoodMailer_PHPMailer_Exception;
 
 // Extend WP_PHPMailer (WP >= 6.8, translated error messages) when available.
-if ( ! class_exists( 'SMTP_Mailer_With_Fallback_Mailer_Base', false ) ) {
+if ( ! class_exists( 'WoodMailer_Mailer_Base', false ) ) {
 	if ( class_exists( 'WP_PHPMailer', false ) ) {
-		class_alias( 'WP_PHPMailer', 'SMTP_Mailer_With_Fallback_Mailer_Base' );
+		class_alias( 'WP_PHPMailer', 'WoodMailer_Mailer_Base' );
 	} else {
-		class_alias( 'PHPMailer\\PHPMailer\\PHPMailer', 'SMTP_Mailer_With_Fallback_Mailer_Base' );
+		class_alias( 'PHPMailer\\PHPMailer\\PHPMailer', 'WoodMailer_Mailer_Base' );
 	}
 }
 
-class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_Base {
+class WoodMailer_Mailer extends WoodMailer_Mailer_Base {
 
 	/**
 	 * Send the message, trying the primary and then the fallback account.
@@ -35,10 +35,10 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 	 *   retry is made to avoid duplicate delivery.
 	 *
 	 * @return bool
-	 * @throws SMTP_Mailer_With_Fallback_PHPMailer_Exception When all accounts fail and exceptions are enabled.
+	 * @throws WoodMailer_PHPMailer_Exception When all accounts fail and exceptions are enabled.
 	 */
 	public function send() {
-		$chain = SMTP_Mailer_With_Fallback_Plugin::account_chain();
+		$chain = WoodMailer_Plugin::account_chain();
 		if ( empty( $chain ) ) {
 			return parent::send();
 		}
@@ -52,15 +52,15 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 			$slot = $account['slot'];
 
 			if ( ! empty( $account['password_error'] ) ) {
-				$msg      = __( 'The stored SMTP password could not be decrypted (encryption key changed?). Please enter the password again.', 'smtp-mailer-with-fallback' );
+				$msg      = __( 'The stored SMTP password could not be decrypted (encryption key changed?). Please enter the password again.', 'woodmailer' );
 				$report[] = array( 'slot' => $slot, 'ok' => false, 'error' => $msg, 'summary' => $msg, 'hint' => '', 'server_reply' => '', 'category' => 'password', 'transcript' => '' );
-				$last_exception = new SMTP_Mailer_With_Fallback_PHPMailer_Exception( $msg, self::STOP_CRITICAL );
+				$last_exception = new WoodMailer_PHPMailer_Exception( $msg, self::STOP_CRITICAL );
 				continue;
 			}
 
-			$transcript = new SMTP_Mailer_With_Fallback_Transcript( $account['username'], $account['password'] );
+			$transcript = new WoodMailer_Transcript( $account['username'], $account['password'] );
 			try {
-				SMTP_Mailer_With_Fallback_Plugin::apply_account( $this, $account, true );
+				WoodMailer_Plugin::apply_account( $this, $account, true );
 				$this->apply_reply_to( $caller_reply_to, $account );
 				// Capture the (redacted) SMTP dialogue for diagnostics. Level 3 = server replies + connection
 				// status; at level 4 PHPMailer would no longer hide credentials itself.
@@ -77,17 +77,17 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 					// Failover in normal operation or the automatic admin test: inform the administrators.
 					// (Forced single-account tests never reach this point with $index > 0;
 					// the connection test does not send through this class at all.)
-					SMTP_Mailer_With_Fallback_Plugin::set_last_notification(
-						SMTP_Mailer_With_Fallback_Notifier::maybe_notify( $report, SMTP_Mailer_With_Fallback_Plugin::is_diagnostic() )
+					WoodMailer_Plugin::set_last_notification(
+						WoodMailer_Notifier::maybe_notify( $report, WoodMailer_Plugin::is_diagnostic() )
 					);
 				}
 				return $result;
-			} catch ( SMTP_Mailer_With_Fallback_PHPMailer_Exception $e ) {
+			} catch ( WoodMailer_PHPMailer_Exception $e ) {
 				$this->smtpClose();
 				$this->stop_capture();
 				$this->Password = '';
 				$raw_error      = $this->clean_error( $e->getMessage(), $account );
-				$diagnosis      = SMTP_Mailer_With_Fallback_Diagnostics::analyze( $raw_error, $transcript->text(), $account );
+				$diagnosis      = WoodMailer_Diagnostics::analyze( $raw_error, $transcript->text(), $account );
 				$error          = $diagnosis['summary'] . ( '' !== $diagnosis['server_reply'] ? ' [' . $diagnosis['server_reply'] . ']' : ' [' . $raw_error . ']' );
 				$report[]       = array(
 					'slot'         => $slot,
@@ -100,7 +100,7 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 					'category'     => $diagnosis['category'],
 					'transcript'   => $this->keep_transcript( $transcript ),
 				);
-				$last_exception = new SMTP_Mailer_With_Fallback_PHPMailer_Exception( $error, $e->getCode() );
+				$last_exception = new WoodMailer_PHPMailer_Exception( $error, $e->getCode() );
 
 				if ( ! $this->is_retryable( $e ) || $index === $count - 1 ) {
 					break;
@@ -113,22 +113,22 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 		$lines     = array();
 		$log_lines = array();
 		foreach ( $report as $r ) {
-			$lines[]     = SMTP_Mailer_With_Fallback_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'];
-			$log_lines[] = SMTP_Mailer_With_Fallback_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'] . ( ! empty( $r['hint'] ) ? ' ' . __( 'Hint:', 'smtp-mailer-with-fallback' ) . ' ' . $r['hint'] : '' );
+			$lines[]     = WoodMailer_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'];
+			$log_lines[] = WoodMailer_Settings::slot_label( $r['slot'] ) . ': ' . $r['error'] . ( ! empty( $r['hint'] ) ? ' ' . __( 'Hint:', 'woodmailer' ) . ' ' . $r['hint'] : '' );
 		}
-		if ( ! SMTP_Mailer_With_Fallback_Plugin::is_forced() ) {
-			SMTP_Mailer_With_Fallback_Settings::log_event( 'failure', implode( ' | ', $log_lines ) );
+		if ( ! WoodMailer_Plugin::is_forced() ) {
+			WoodMailer_Settings::log_event( 'failure', implode( ' | ', $log_lines ) );
 		}
 
 		if ( count( $lines ) > 1 ) {
 			$message = implode( ' | ', $lines );
 		} else {
-			$message = $last_exception ? $last_exception->getMessage() : __( 'Unknown error.', 'smtp-mailer-with-fallback' );
+			$message = $last_exception ? $last_exception->getMessage() : __( 'Unknown error.', 'woodmailer' );
 		}
 		$this->setError( $message );
 		if ( $this->exceptions ) {
 			$code = $last_exception ? (int) $last_exception->getCode() : (int) self::STOP_CRITICAL;
-			throw new SMTP_Mailer_With_Fallback_PHPMailer_Exception( esc_html( $message ), (int) $code );
+			throw new WoodMailer_PHPMailer_Exception( esc_html( $message ), (int) $code );
 		}
 		return false;
 	}
@@ -137,19 +137,19 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 	 * One send attempt with the currently applied account; always throws on error.
 	 *
 	 * @return bool
-	 * @throws SMTP_Mailer_With_Fallback_PHPMailer_Exception On error.
+	 * @throws WoodMailer_PHPMailer_Exception On error.
 	 */
 	private function send_once() {
 		$this->mailHeader = '';
 		try {
 			if ( ! $this->preSend() ) {
-				throw new SMTP_Mailer_With_Fallback_PHPMailer_Exception( $this->ErrorInfo, self::STOP_CRITICAL );
+				throw new WoodMailer_PHPMailer_Exception( $this->ErrorInfo, self::STOP_CRITICAL );
 			}
 			if ( ! $this->postSend() ) {
-				throw new SMTP_Mailer_With_Fallback_PHPMailer_Exception( $this->ErrorInfo, self::STOP_CRITICAL );
+				throw new WoodMailer_PHPMailer_Exception( $this->ErrorInfo, self::STOP_CRITICAL );
 			}
 			return true;
-		} catch ( SMTP_Mailer_With_Fallback_PHPMailer_Exception $e ) {
+		} catch ( WoodMailer_PHPMailer_Exception $e ) {
 			$this->mailHeader = '';
 			throw $e;
 		}
@@ -164,11 +164,11 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 	/**
 	 * Transcripts are only kept in the report while the admin test function runs.
 	 *
-	 * @param SMTP_Mailer_With_Fallback_Transcript $transcript Transcript.
+	 * @param WoodMailer_Transcript $transcript Transcript.
 	 * @return string
 	 */
 	private function keep_transcript( $transcript ) {
-		return SMTP_Mailer_With_Fallback_Plugin::is_diagnostic() ? $transcript->text() : '';
+		return WoodMailer_Plugin::is_diagnostic() ? $transcript->text() : '';
 	}
 
 	/**
@@ -191,7 +191,7 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 	/**
 	 * Decide whether the error justifies trying the next account.
 	 *
-	 * @param SMTP_Mailer_With_Fallback_PHPMailer_Exception $e Exception.
+	 * @param WoodMailer_PHPMailer_Exception $e Exception.
 	 * @return bool
 	 */
 	private function is_retryable( $e ) {
@@ -219,7 +219,7 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 		if ( '' !== $account['password'] && strlen( $account['password'] ) >= 4 ) {
 			$message = str_replace( $account['password'], '********', $message );
 		}
-		return SMTP_Mailer_With_Fallback_Settings::truncate( wp_strip_all_tags( $message ), 500 );
+		return WoodMailer_Settings::truncate( wp_strip_all_tags( $message ), 500 );
 	}
 
 	/**
@@ -229,7 +229,7 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 	 */
 	private function finish( array $report ) {
 		$this->Password = '';
-		SMTP_Mailer_With_Fallback_Plugin::set_last_report( $report );
+		WoodMailer_Plugin::set_last_report( $report );
 	}
 
 	/**
@@ -238,12 +238,12 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 	private function log_failover( array $report ) {
 		$primary_error = isset( $report[0]['error'] ) ? $report[0]['error'] : '';
 		if ( ! empty( $report[0]['hint'] ) ) {
-			$primary_error .= ' ' . __( 'Hint:', 'smtp-mailer-with-fallback' ) . ' ' . $report[0]['hint'];
+			$primary_error .= ' ' . __( 'Hint:', 'woodmailer' ) . ' ' . $report[0]['hint'];
 		}
-		SMTP_Mailer_With_Fallback_Settings::log_event(
+		WoodMailer_Settings::log_event(
 			'failover',
 			/* translators: %s: error message of the primary account */
-			sprintf( __( 'Primary account failed, email sent via fallback account. Error: %s', 'smtp-mailer-with-fallback' ), $primary_error )
+			sprintf( __( 'Primary account failed, email sent via fallback account. Error: %s', 'woodmailer' ), $primary_error )
 		);
 
 		/**
@@ -251,6 +251,6 @@ class SMTP_Mailer_With_Fallback_Mailer extends SMTP_Mailer_With_Fallback_Mailer_
 		 *
 		 * @param array $report Per-account results (slot, ok, error). Contains no secrets.
 		 */
-		do_action( 'smtp_mailer_with_fallback_failover', $report );
+		do_action( 'woodmailer_failover', $report );
 	}
 }

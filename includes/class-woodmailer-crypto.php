@@ -4,21 +4,21 @@
  *
  * Passwords are encrypted with XChaCha20-Poly1305 (libsodium, AEAD). The key is
  * never stored in the database: it is derived either from the dedicated
- * constant SMTP_MAILER_WITH_FALLBACK_KEY (recommended) or from the AUTH_KEY /
+ * constant WOODMAILER_KEY (recommended) or from the AUTH_KEY /
  * SECURE_AUTH_KEY salts in wp-config.php. A database dump alone is therefore
  * not sufficient to recover a password.
  *
  * Each ciphertext is bound to its account slot (primary/fallback) through the
  * associated data, so blobs cannot be swapped between slots unnoticed.
  *
- * @package SMTP_Mailer_With_Fallback
+ * @package WoodMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class SMTP_Mailer_With_Fallback_Crypto {
+final class WoodMailer_Crypto {
 
 	/** Prefix of the current ciphertext format. */
 	const PREFIX = 'wpsc1:';
@@ -27,9 +27,9 @@ final class SMTP_Mailer_With_Fallback_Crypto {
 	const CONTEXT = 'wp-smtp-config|smtp-password|v1';
 
 	/** Accepted key constants, current name first. */
-	const KEY_CONSTANTS = array( 'SMTP_MAILER_WITH_FALLBACK_KEY', 'SMTP_MAILER_FB_KEY', 'WP_SMTP_CONFIG_KEY' );
+	const KEY_CONSTANTS = array( 'WOODMAILER_KEY', 'SMTP_MAILER_WITH_FALLBACK_KEY', 'SMTP_MAILER_FB_KEY', 'WP_SMTP_CONFIG_KEY' );
 
-	/** Minimum length of SMTP_MAILER_WITH_FALLBACK_KEY. */
+	/** Minimum length of WOODMAILER_KEY. */
 	const MIN_KEY_LENGTH = 32;
 
 	/** Key source identifiers. */
@@ -63,7 +63,7 @@ final class SMTP_Mailer_With_Fallback_Crypto {
 	}
 
 	/**
-	 * True if SMTP_MAILER_WITH_FALLBACK_KEY is defined but too short to be used.
+	 * True if WOODMAILER_KEY is defined but too short to be used.
 	 *
 	 * @return bool
 	 */
@@ -112,7 +112,7 @@ final class SMTP_Mailer_With_Fallback_Crypto {
 	/**
 	 * Decrypt a stored password.
 	 *
-	 * Tries the current key first. If SMTP_MAILER_WITH_FALLBACK_KEY was added after the
+	 * Tries the current key first. If WOODMAILER_KEY was added after the
 	 * password had been stored with the salt-derived key, the salt key is tried
 	 * as well and $needs_reencrypt is set so the caller can upgrade the blob.
 	 *
@@ -154,7 +154,7 @@ final class SMTP_Mailer_With_Fallback_Crypto {
 	}
 
 	/**
-	 * Generate a random value suitable for SMTP_MAILER_WITH_FALLBACK_KEY.
+	 * Generate a random value suitable for WOODMAILER_KEY.
 	 *
 	 * @return string
 	 */
@@ -209,7 +209,7 @@ final class SMTP_Mailer_With_Fallback_Crypto {
 
 	/** @return string|null */
 	private static function constant_material() {
-		// Former names: SMTP_MAILER_FB_KEY (2.3.x), WP_SMTP_CONFIG_KEY (up to 2.2). Same value -> same key.
+		// Former names: SMTP_MAILER_WITH_FALLBACK_KEY (2.4), SMTP_MAILER_FB_KEY (2.3), WP_SMTP_CONFIG_KEY (up to 2.2). Same value -> same key.
 		foreach ( self::KEY_CONSTANTS as $name ) {
 			if ( defined( $name ) ) {
 				$value = constant( $name );
@@ -227,7 +227,7 @@ final class SMTP_Mailer_With_Fallback_Crypto {
 	 * @return string
 	 */
 	public static function legacy_constant_name() {
-		if ( defined( 'SMTP_MAILER_WITH_FALLBACK_KEY' ) || null === self::constant_material() ) {
+		if ( defined( 'WOODMAILER_KEY' ) || null === self::constant_material() ) {
 			return '';
 		}
 		foreach ( array_slice( self::KEY_CONSTANTS, 1 ) as $name ) {

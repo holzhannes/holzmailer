@@ -2,21 +2,21 @@
 /**
  * SMTP client used by the connection test; exposes the peer certificate.
  *
- * @package SMTP_Mailer_With_Fallback
+ * @package WoodMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-class SMTP_Mailer_With_Fallback_SMTP_Probe extends PHPMailer\PHPMailer\SMTP {
+class WoodMailer_SMTP_Probe extends PHPMailer\PHPMailer\SMTP {
 
 	/**
 	 * Peer certificate of the current TLS connection (requires capture_peer_cert).
 	 *
 	 * @return mixed|null OpenSSLCertificate/resource or null.
 	 */
-	public function smtp_mailer_with_fallback_peer_certificate() {
+	public function woodmailer_peer_certificate() {
 		if ( ! is_resource( $this->smtp_conn ) ) {
 			return null;
 		}

@@ -1,95 +1,93 @@
-=== SMTP Mailer with fallback ===
+=== WoodMailer – SMTP with Fallback ===
 Contributors: holzhannes
-Tags: email, smtp, phpmailer, failover, multisite
+Tags: smtp, email, mail, fallback, wp_mail
 Requires at least: 5.5
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Send WordPress email via SMTP with a primary and an automatic fallback account, configured in the admin.
+Lightweight SMTP mailer with a fallback server. Small, readable codebase, no external APIs, no tracking, no upsells.
 
 == Description ==
 
-* Configure the SMTP server directly in WordPress (Settings -> SMTP; network admin on multisite).
-* Primary SMTP account plus optional fallback account. The fallback is used automatically
-  within the same wp_mail() call when the primary account fails (connection, TLS, authentication,
-  server errors). No retry is made once a server has accepted the message for some recipients,
-  so no duplicates are sent.
-* Per account: host, port, encryption (SSL/TLS, STARTTLS, none), username, password,
-  From (name + address), Reply-To (name + address), timeout.
-* Test email for each account separately or in automatic mode.
-* Detailed error diagnostics: every failure is classified (DNS, connection refused, firewall/timeout,
-  wrong port/encryption combination, certificate expired/self-signed/wrong host name, login failed,
-  app password required, sender or recipient rejected, rate limits ...) with the server response
-  and a concrete hint what to check. Test results include the redacted SMTP log.
-* Connection test without sending an email: DNS, connection, TLS, certificate details, EHLO
-  capabilities, login and sender address check (MAIL FROM + RSET), step by step.
-* Admin notification on failover: all administrators (super admins on multisite) receive an
-  email through the fallback account with the error details of the primary account. Throttled
-  (default: at most once per hour, suppressed failovers are counted). Never sent by the connection
-  test. Recipients can be changed with the filter `smtp_mailer_with_fallback_notification_recipients`.
-* Log of failovers, notifications, failed deliveries and configuration changes (never contains passwords).
-  Developers can hook into `smtp_mailer_with_fallback_failover` for alerting.
+WoodMailer sends all WordPress email through your own SMTP server. If that server is unavailable or rejects the connection, the message is sent again through a second (fallback) SMTP account, so important mail still gets delivered.
 
-= Credits =
+= Why "WoodMailer"? =
 
-This plugin is a fork of [WP SMTP Config](https://wordpress.org/plugins/wp-smtp-config/) 1.2 by
-Daniel Schröder. Since then it has been largely rewritten (settings UI, fallback account,
-encrypted password storage, diagnostics, admin notifications). Thanks to Daniel for the original work.
+The name comes from the author's nickname, Holzhannes ("Holz" is German for wood). Like a good piece of wood, the plugin is meant to be:
+
+* Simple – it does the one thing that matters, sending mail via SMTP, without dozens of extra features.
+* Solid – the fallback account keeps mail flowing when the primary server fails.
+
+= Based on WP SMTP Config =
+
+WoodMailer is a further development of the plugin "WP SMTP Config" (https://wordpress.org/plugins/wp-smtp-config/), whose last release was version 1.2.0. The author of WoodMailer contributed to WP SMTP Config and continues the idea as a separate plugin under the GPL. Main changes compared to the original:
+
+* Settings are managed in the WordPress admin instead of wp-config.php.
+* A second SMTP account can be configured as a fallback.
+
+WoodMailer is not affiliated with or endorsed by the authors of WP SMTP Config.
+
+= Features =
+
+* Primary and fallback SMTP account
+* Settings page in the WordPress admin
+* No external services, no tracking, no upsells
 
 = Password security =
 
 * Passwords are encrypted with XChaCha20-Poly1305 (libsodium, authenticated encryption) and are
   never shown again in the admin (write-only field).
 * The key is not stored in the database. Recommended: define a dedicated key in wp-config.php:
-  `define( 'SMTP_MAILER_WITH_FALLBACK_KEY', '...at least 32 random characters...' );`
+  `define( 'WOODMAILER_KEY', '...at least 32 random characters...' );`
   The settings page shows a freshly generated key. Without it, the key is derived from AUTH_KEY and
-  SECURE_AUTH_KEY. Switching to SMTP_MAILER_WITH_FALLBACK_KEY later migrates stored passwords automatically.
+  SECURE_AUTH_KEY. Switching to WOODMAILER_KEY later migrates stored passwords automatically.
 * The password is put into PHPMailer only immediately before the SMTP transaction and wiped
   afterwards, so other plugins' phpmailer_init callbacks never see it.
 * If you change or lose the key, re-enter the passwords.
 
-= Upgrading from "WP SMTP Config" or "SMTP Mailer with fallback" 2.3 =
+= For developers =
 
-The plugin folder is now `smtp-mailer-with-fallback`. Install and activate it, then deactivate and
-delete the old plugin. On activation all settings, the encrypted passwords and the log are taken
-over automatically. An existing `WP_SMTP_CONFIG_KEY` or `SMTP_MAILER_FB_KEY` keeps working; you may
-rename it to `SMTP_MAILER_WITH_FALLBACK_KEY` (same value). Filters and actions use the prefix
-`smtp_mailer_with_fallback_`.
+* Filter `woodmailer_capability` – capability required for the settings page.
+* Filter `woodmailer_notification_recipients` – recipients of the fallback notification.
+* Action `woodmailer_failover` – fires after an email was delivered through the fallback account.
 
-= Upgrading from 1.x =
+= Upgrading from "SMTP Mailer with fallback" or "WP SMTP Config" =
 
-Existing `WP_SMTP_*` constants in wp-config.php keep working as primary account until settings are
-saved in the admin. The settings page offers a one-click import; remove the constants afterwards.
+The plugin folder is now `woodmailer`. Install and activate it, then deactivate and delete the old
+plugin. On activation all settings, the encrypted passwords and the log are taken over
+automatically. An existing `WP_SMTP_CONFIG_KEY`, `SMTP_MAILER_FB_KEY` or
+`SMTP_MAILER_WITH_FALLBACK_KEY` keeps working; you may rename it to `WOODMAILER_KEY` (same value).
+Existing `WP_SMTP_*` constants from WP SMTP Config 1.x are used until settings are saved in the
+admin; the settings page offers a one-click import.
 
 == Installation ==
 
-1. Upload the `smtp-mailer-with-fallback` folder to `/wp-content/plugins/`.
+1. Upload the `woodmailer` folder to `/wp-content/plugins/` or install the plugin from the plugin directory.
 2. Activate the plugin (network-activate on multisite to manage it network-wide).
-3. Optional but recommended: add `SMTP_MAILER_WITH_FALLBACK_KEY` to wp-config.php.
-4. Go to Settings -> SMTP, enter the accounts and send test emails for both accounts.
+3. Optional but recommended: add `WOODMAILER_KEY` to wp-config.php.
+4. Go to Settings -> WoodMailer, enter the accounts, send test emails and run the connection test for both accounts.
 
 == Changelog ==
 
+= 2.5.0 =
+* Renamed to "WoodMailer – SMTP with Fallback" (slug and text domain `woodmailer`); prefixes are now
+  `woodmailer_` / `WoodMailer_` / `WOODMAILER_`.
+* Automatic migration from "SMTP Mailer with fallback" 2.3/2.4 and "WP SMTP Config"; former key
+  constants are still accepted.
+
 = 2.4.0 =
-* Slug, folder and text domain renamed to `smtp-mailer-with-fallback` (matching the plugin name on
-  WordPress.org); all prefixes are now `smtp_mailer_with_fallback_` / `SMTP_Mailer_With_Fallback_`.
-* Automatic migration from 2.3.x and from "WP SMTP Config"; former key constants still accepted.
-* Credits for the original plugin, GitHub deployment workflow.
+* Slug and text domain `smtp-mailer-with-fallback`; GitHub workflows for Plugin Check and deployment.
 
 = 2.3.1 =
-* Plugin Check: all global variables, transients, nonces and form fields use the full prefix
-  `smtp_mailer_with_fallback_` (no more short prefix `smfb_`).
+* Plugin Check: full prefix for global variables, transients, nonces and form fields.
 
 = 2.3.0 =
-* Renamed to "SMTP Mailer with fallback" (slug and text domain `smtp-mailer-with-fallback`) for WordPress.org;
-  all classes, options, hooks and constants use the prefix `smtp_mailer_with_fallback_` / `SMTP_Mailer_With_Fallback_`.
-  Settings are migrated automatically on activation; `WP_SMTP_CONFIG_KEY` is still supported.
+* Renamed to "SMTP Mailer with fallback" (slug `smtp-mailer-fb`) for WordPress.org.
 * Plugin Check fixes: nonce verification before reading any form data, escaped exception message,
   translators comment, no Update URI header, no manual textdomain loading, tested up to 7.1.
-* Translations are loaded from translate.wordpress.org (German .po file included for import).
 
 = 2.2.0 =
 * New: email notification to all administrators when the fallback account is used, sent through the

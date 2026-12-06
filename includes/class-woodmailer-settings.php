@@ -2,17 +2,17 @@
 /**
  * Storage, validation and retrieval of SMTP account settings.
  *
- * @package SMTP_Mailer_With_Fallback
+ * @package WoodMailer
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-final class SMTP_Mailer_With_Fallback_Settings {
+final class WoodMailer_Settings {
 
-	const OPTION     = 'smtp_mailer_with_fallback_settings';
-	const LOG_OPTION = 'smtp_mailer_with_fallback_log';
+	const OPTION     = 'woodmailer_settings';
+	const LOG_OPTION = 'woodmailer_log';
 	const LOG_MAX    = 25;
 
 	const SLOT_PRIMARY  = 'primary';
@@ -34,12 +34,12 @@ final class SMTP_Mailer_With_Fallback_Settings {
 			return false;
 		}
 		$plugins = get_site_option( 'active_sitewide_plugins', array() );
-		return is_array( $plugins ) && isset( $plugins[ plugin_basename( SMTP_MAILER_WITH_FALLBACK_FILE ) ] );
+		return is_array( $plugins ) && isset( $plugins[ plugin_basename( WOODMAILER_FILE ) ] );
 	}
 
 	/**
-	 * One-time migration from the plugin's former names: "SMTP Mailer with fallback" 2.3.x
-	 * (options smtp_mailer_fb_*) and "WP SMTP Config" (options wp_smtp_config_*).
+	 * One-time migration from the plugin's former names: "SMTP Mailer with fallback" 2.4
+	 * (smtp_mailer_with_fallback_*), 2.3 (smtp_mailer_fb_*) and "WP SMTP Config" (wp_smtp_config_*).
 	 * Runs on activation; existing options are never overwritten, the newer source wins.
 	 *
 	 * @param bool $network_wide Network activation.
@@ -48,10 +48,10 @@ final class SMTP_Mailer_With_Fallback_Settings {
 		$targets = array(
 			'settings'     => self::OPTION,
 			'log'          => self::LOG_OPTION,
-			'notify_state' => 'smtp_mailer_with_fallback_notify_state',
+			'notify_state' => 'woodmailer_notify_state',
 		);
 		foreach ( $targets as $suffix => $new ) {
-			foreach ( array( 'smtp_mailer_fb_', 'wp_smtp_config_' ) as $old_prefix ) {
+			foreach ( array( 'smtp_mailer_with_fallback_', 'smtp_mailer_fb_', 'wp_smtp_config_' ) as $old_prefix ) {
 				$old = $old_prefix . $suffix;
 				if ( is_multisite() && $network_wide ) {
 					$value = get_site_option( $old, null );
@@ -231,7 +231,7 @@ final class SMTP_Mailer_With_Fallback_Settings {
 		$password_error = false;
 		if ( '' !== $stored['password'] ) {
 			$reencrypt = false;
-			$plain     = SMTP_Mailer_With_Fallback_Crypto::decrypt( $stored['password'], $slot, $reencrypt );
+			$plain     = WoodMailer_Crypto::decrypt( $stored['password'], $slot, $reencrypt );
 			if ( null === $plain ) {
 				$password_error = true;
 			} else {
@@ -251,13 +251,13 @@ final class SMTP_Mailer_With_Fallback_Settings {
 	}
 
 	/**
-	 * Upgrade a password blob to the current key (after SMTP_MAILER_WITH_FALLBACK_KEY was added).
+	 * Upgrade a password blob to the current key (after WOODMAILER_KEY was added).
 	 *
 	 * @param string $slot  Slot.
 	 * @param string $plain Plaintext password.
 	 */
 	private static function reencrypt_password( $slot, $plain ) {
-		$blob = SMTP_Mailer_With_Fallback_Crypto::encrypt( $plain, $slot );
+		$blob = WoodMailer_Crypto::encrypt( $plain, $slot );
 		if ( false === $blob ) {
 			return;
 		}
@@ -368,11 +368,11 @@ final class SMTP_Mailer_With_Fallback_Settings {
 		$out['host'] = self::sanitize_host( $host_raw );
 		if ( '' !== trim( $host_raw ) && '' === $out['host'] ) {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The SMTP host is not a valid host name or IP address.', 'smtp-mailer-with-fallback' ), $label );
+			$errors[] = sprintf( __( '%s: The SMTP host is not a valid host name or IP address.', 'woodmailer' ), $label );
 		}
 		if ( self::SLOT_FALLBACK === $slot && $out['enabled'] && '' === $out['host'] ) {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: Please enter an SMTP host or disable the fallback account.', 'smtp-mailer-with-fallback' ), $label );
+			$errors[] = sprintf( __( '%s: Please enter an SMTP host or disable the fallback account.', 'woodmailer' ), $label );
 		}
 
 		// Encryption.
@@ -388,7 +388,7 @@ final class SMTP_Mailer_With_Fallback_Settings {
 		} else {
 			$out['port'] = self::default_port( $out['encryption'] );
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The port must be a number between 1 and 65535.', 'smtp-mailer-with-fallback' ), $label );
+			$errors[] = sprintf( __( '%s: The port must be a number between 1 and 65535.', 'woodmailer' ), $label );
 		}
 
 		// Timeout.
@@ -399,7 +399,7 @@ final class SMTP_Mailer_With_Fallback_Settings {
 			$out['timeout'] = (int) $timeout_raw;
 		} else {
 			/* translators: %s: account label */
-			$errors[] = sprintf( __( '%s: The timeout must be between 1 and 120 seconds.', 'smtp-mailer-with-fallback' ), $label );
+			$errors[] = sprintf( __( '%s: The timeout must be between 1 and 120 seconds.', 'woodmailer' ), $label );
 		}
 
 		// Username.
@@ -412,9 +412,9 @@ final class SMTP_Mailer_With_Fallback_Settings {
 			if ( '' !== $email_raw && '' === $email ) {
 				$errors[] = sprintf(
 					/* translators: 1: account label, 2: field label */
-					__( '%1$s: "%2$s" is not a valid email address.', 'smtp-mailer-with-fallback' ),
+					__( '%1$s: "%2$s" is not a valid email address.', 'woodmailer' ),
 					$label,
-					'from' === $kind ? __( 'From email', 'smtp-mailer-with-fallback' ) : __( 'Reply-To email', 'smtp-mailer-with-fallback' )
+					'from' === $kind ? __( 'From email', 'woodmailer' ) : __( 'Reply-To email', 'woodmailer' )
 				);
 			}
 			$out[ $kind . '_email' ] = $email;
@@ -429,12 +429,12 @@ final class SMTP_Mailer_With_Fallback_Settings {
 		} elseif ( '' !== $new_password ) {
 			if ( strlen( $new_password ) > 1024 || preg_match( '/[\x00\r\n]/', $new_password ) ) {
 				/* translators: %s: account label */
-				$errors[] = sprintf( __( '%s: The password contains invalid characters or is too long.', 'smtp-mailer-with-fallback' ), $label );
+				$errors[] = sprintf( __( '%s: The password contains invalid characters or is too long.', 'woodmailer' ), $label );
 			} else {
-				$blob = SMTP_Mailer_With_Fallback_Crypto::encrypt( $new_password, $slot );
+				$blob = WoodMailer_Crypto::encrypt( $new_password, $slot );
 				if ( false === $blob ) {
 					/* translators: %s: account label */
-					$errors[] = sprintf( __( '%s: The password could not be stored because no secure encryption key is available. Define SMTP_MAILER_WITH_FALLBACK_KEY in wp-config.php.', 'smtp-mailer-with-fallback' ), $label );
+					$errors[] = sprintf( __( '%s: The password could not be stored because no secure encryption key is available. Define WOODMAILER_KEY in wp-config.php.', 'woodmailer' ), $label );
 				} else {
 					$out['password'] = $blob;
 				}
@@ -531,7 +531,7 @@ final class SMTP_Mailer_With_Fallback_Settings {
 	 * @return string
 	 */
 	public static function slot_label( $slot ) {
-		return self::SLOT_FALLBACK === $slot ? __( 'Fallback SMTP account', 'smtp-mailer-with-fallback' ) : __( 'Primary SMTP account', 'smtp-mailer-with-fallback' );
+		return self::SLOT_FALLBACK === $slot ? __( 'Fallback SMTP account', 'woodmailer' ) : __( 'Primary SMTP account', 'woodmailer' );
 	}
 
 	/* ------------------------------------------------------------------ *
